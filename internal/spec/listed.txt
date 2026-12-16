@@ -1,0 +1,128 @@
+# Reason, full name | purpose. Each active RPC must appear exactly once
+# across this file and modules.txt. No executable bindings come from here.
+
+# Identity and external sign-in flows
+identity    Lobby.bindAccount | 绑定账号
+identity    Lobby.bindEmail | 绑定邮箱
+identity    Lobby.bindOauth2 | 绑定 OAuth 账号
+identity    Lobby.bindPhoneNumber | 绑定手机号
+identity    Lobby.cancelDeleteAccount | 取消注销申请
+identity    Lobby.createEmailVerifyCode | 申请邮箱验证码
+identity    Lobby.createPhoneLoginBind | 创建手机登录绑定
+identity    Lobby.createPhoneVerifyCode | 申请手机验证码
+identity    Lobby.deleteAccount | 注销账号
+identity    Lobby.dmmPreLogin | DMM 预登录
+identity    Lobby.emailLogin | 邮箱登录流程
+identity    Lobby.fastLogin | 快捷登录
+identity    Lobby.generateContestManagerLoginCode | 生成赛事管理端登录码
+identity    Lobby.modifyPassword | 修改密码
+identity    Lobby.oauth2Auth | 申请 OAuth 授权
+identity    Lobby.oauth2Check | 检查 OAuth 身份
+identity    Lobby.oauth2Login | 通过 OAuth 登录
+identity    Lobby.oauth2Signup | 通过 OAuth 注册
+identity    Lobby.openidCheck | 检查 OpenID
+identity    Lobby.prepareLogin | 用访问令牌准备登录
+identity    Lobby.signup | 注册账号
+identity    Lobby.unbindPhoneNumber | 解绑手机号
+identity    Lobby.updateIDCardInfo | 更新实名资料
+identity    Lobby.verfifyCodeForSecure | 核验安全操作验证码
+identity    Lobby.yostarDeleteAccount | 注销悠星账号
+
+# Payment provider APIs
+billing     Lobby.cancelGooglePlayOrder | 取消 Google Play 订单
+billing     Lobby.createAlipayAppOrder | 支付宝客户端下单
+billing     Lobby.createAlipayOrder | 支付宝下单
+billing     Lobby.createAlipayScanOrder | 支付宝扫码下单
+billing     Lobby.createBillingOrder | 计费平台下单
+billing     Lobby.createDMMOrder | DMM 下单
+billing     Lobby.createENAlipayOrder | 英语区支付宝下单
+billing     Lobby.createENJCBOrder | 英语区 JCB 下单
+billing     Lobby.createENMasterCardOrder | 英语区 Mastercard 下单
+billing     Lobby.createENPaypalOrder | 英语区 PayPal 下单
+billing     Lobby.createENVisaOrder | 英语区 Visa 下单
+billing     Lobby.createIAPOrder | 应用内购买下单
+billing     Lobby.createJPAuOrder | 日本 au 下单
+billing     Lobby.createJPCreditCardOrder | 日本信用卡下单
+billing     Lobby.createJPDocomoOrder | 日本 Docomo 下单
+billing     Lobby.createJPGMOOrder | 日本 GMO 下单
+billing     Lobby.createJPPayPayOrder | 日本 PayPay 下单
+billing     Lobby.createJPPaypalOrder | 日本 PayPal 下单
+billing     Lobby.createJPSoftbankOrder | 日本 SoftBank 下单
+billing     Lobby.createJPWebMoneyOrder | 日本 WebMoney 下单
+billing     Lobby.createKRAlipayOrder | 韩国支付宝下单
+billing     Lobby.createKRJCBOrder | 韩国 JCB 下单
+billing     Lobby.createKRMasterCardOrder | 韩国 Mastercard 下单
+billing     Lobby.createKRPaypalOrder | 韩国 PayPal 下单
+billing     Lobby.createKRVisaOrder | 韩国 Visa 下单
+billing     Lobby.createMyCardAndroidOrder | MyCard 安卓端下单
+billing     Lobby.createMyCardWebOrder | MyCard 网页下单
+billing     Lobby.createPaypalOrder | PayPal 下单
+billing     Lobby.createSteamOrder | Steam 下单
+billing     Lobby.createWechatAppOrder | 微信客户端下单
+billing     Lobby.createWechatNativeOrder | 微信原生支付下单
+billing     Lobby.createXsollaOrder | Xsolla 下单
+billing     Lobby.createXsollaV4Order | Xsolla V4 下单
+billing     Lobby.createYostarSDKOrder | 悠星 SDK 下单
+billing     Lobby.createYostarV4SDKOrder | 悠星 SDK V4 下单
+billing     Lobby.deliverAA32Order | AA32 订单发货
+billing     Lobby.fetchJPCommonCreditCardOrder | 日本信用卡订单查询
+billing     Lobby.solveGooglePayOrderV3 | 处理 Google Pay V3 订单
+billing     Lobby.solveGooglePlayOrder | 处理 Google Play 订单
+billing     Lobby.verificationIAPOrder | 验证应用内购买收据
+billing     Lobby.verifyMyCardOrder | 核验 MyCard 订单
+billing     Lobby.verifySteamOrder | 核验 Steam 订单
+
+# Active table service
+game        FastTest.authGame | 对局认证
+game        FastTest.authObserve | 观战认证
+game        FastTest.broadcastInGame | 对局内广播
+game        FastTest.checkNetworkDelay | 测量对局网络延迟
+game        FastTest.clearLeaving | 清除离席状态
+game        FastTest.confirmNewRound | 确认下一局
+game        FastTest.enterGame | 进入对局
+game        FastTest.fetchGamePlayerState | 牌桌玩家状态
+game        FastTest.finishSyncGame | 完成牌桌状态同步
+game        FastTest.inputChiPengGang | 提交吃碰杠操作
+game        FastTest.inputGameGMCommand | 对局管理指令，仅限特权场景
+game        FastTest.inputOperation | 提交当前回合操作
+game        FastTest.startObserve | 开始观战
+game        FastTest.stopObserve | 结束观战
+game        FastTest.syncGame | 同步对局状态
+game        FastTest.terminateGame | 终止对局
+game        FastTest.voteGameEnd | 发起或参与结束对局投票
+
+# Other operations requiring separate handling
+privileged  Lobby.gameMasterCommand | 游戏管理指令
+privileged  Lobby.mmoActivityDebugSetTeamCandidate | 调试活动队伍候选成员
+routing     Route.requestRouteChange | 申请变更网关路由
+rules       Lobby.forceCompleteChallengeTask | 强制完成挑战任务
+
+# Missing request or response definitions
+schema      Lobby.amuletActivityAddAllRuneStone | 护符活动添加全部符石
+schema      Lobby.amuletActivityAddEffect | 护符活动添加效果
+schema      Lobby.amuletActivityAddRuneStone | 护符活动添加符石
+schema      Lobby.amuletActivityDebug | 护符活动调试
+schema      Lobby.amuletActivityFetchDebug | 护符活动查询调试状态
+schema      Lobby.amuletActivityFetchDebugData | 护符活动查询调试资料
+schema      Lobby.amuletActivityRefreshTingListAndNextOperation | 护符活动刷新听牌与后续操作
+schema      Lobby.amuletActivityRemoveAllEffect | 护符活动移除全部效果
+schema      Lobby.amuletActivityRemoveAllRuneStone | 护符活动移除全部符石
+schema      Lobby.amuletActivityRemoveEffect | 护符活动移除效果
+schema      Lobby.amuletActivityRemoveRuneStone | 护符活动移除符石
+schema      Lobby.amuletActivitySetChangeTileCount | 护符活动设置换牌次数
+schema      Lobby.amuletActivitySetDebugData | 护符活动写入调试资料
+schema      Lobby.amuletActivitySetHp | 护符活动设置生命值
+schema      Lobby.festivalActivityDebug | 节庆活动调试
+schema      Lobby.festivalActivityFetchDebug | 节庆活动查询调试状态
+schema      Lobby.majClubActivityDebug | 雀庄活动调试
+schema      Lobby.majClubActivityFetchDebugData | 雀庄活动查询调试资料
+schema      Lobby.majWorkshopActivityAddAllCraft | 工坊活动添加全部制品
+schema      Lobby.majWorkshopActivityAddItem | 工坊活动添加物品
+schema      Lobby.majWorkshopActivityDebug | 工坊活动调试
+schema      Lobby.majWorkshopActivityFetchDebugData | 工坊活动查询调试资料
+schema      Lobby.majWorkshopActivityReplaceOrder | 工坊活动替换订单
+schema      Lobby.marathonActivityTest | 马拉松活动测试
+schema      Lobby.simV2ActivityDebug | 模拟经营第二版活动调试
+schema      Lobby.simV2ActivityFetchDebug | 模拟经营第二版查询调试状态
+schema      Lobby.snowballActivityDebug | 雪球活动调试
+schema      Lobby.snowballActivityFetchDebug | 雪球活动查询调试状态

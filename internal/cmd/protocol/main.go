@@ -1,0 +1,209 @@
+// Command protocol checks the SDK's reduced wire schema and generates a
+// reproducible catalog using only local, hash-pinned public metadata.
+package main
+
+import (
+	"crypto/sha256"
+	"encoding/json"
+	"flag"
+	"fmt"
+	"go/format"
+	"maps"
+	"os"
+	"slices"
+	"strings"
+
+	"github.com/yueli-games/majsoul-go/internal/wire"
+	"google.golang.org/protobuf/reflect/protoreflect"
+)
+
+// See docs/protocol.md for provenance and the update procedure.
+const (
+	schemaHash  = "d8bb735355449c1afc6dbf4a0db687ff3b03d9be4eab12f6eb3ed0b9c1d9a7a4"
+	serviceHash = "0b084c56e717f200f31766d7b770465ee753705ec91225452f208926cf66928a"
+	webHash     = "f2955c3d10cf2d42bee9309f672c062540941ea0cffe1bd62e3f436c7afc404c"
+	target      = "catalog/signatures_gen.go"
+)
+
+type method struct {
+	Request, Response string
+	archived          bool
+}
+
+type field struct {
+	Name, Type, Label string
+	Number            int
+}
+
+type message struct {
+	Name     string `json:"full_name"`
+	Fields   []field
+	Children []message `json:"nested_messages"`
+}
+
+type schemaData struct {
+	Modules []struct{ Messages []message }
+}
+
+func fail(format string, a ...any) {
+	fmt.Fprintf(os.Stderr, "protocol: "+format+"\n", a...)
+	os.Exit(1)
+}
+
+func fileData(path string) ([]byte, string) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		fail("%v", err)
+	}
+	return data, fmt.Sprintf("%x", sha256.Sum256(data))
+}
+
+func read(path, digest string, v any) {
+	data, got := fileData(path)
+	if got != digest {
+		fail("unexpected SHA-256 for %s", path)
+	}
+	if err := json.Unmarshal(data, v); err != nil {
+		fail("%s: %v", path, err)
+	}
+}
+
+func index(src []message, dst map[string]map[int]field) {
+	for _, m := range src {
+		if !strings.HasPrefix(m.Name, ".") || dst[m.Name] != nil {
+			fail("unknown namespace or duplicate message %q", m.Name)
+		}
+		fields := make(map[int]field)
+		for _, f := range m.Fields {
+			if f.Name == "" || f.Type == "" || f.Number < 1 || f.Number > 1<<29-1 || fields[f.Number].Name != "" {
+				fail("invalid or duplicate field %s.%s (%d)", m.Name, f.Name, f.Number)
+			}
+			fields[f.Number] = f
+		}
+		dst[m.Name] = fields
+		index(m.Children, dst)
+	}
+}
+
+func (src schemaData) messages() map[string]map[int]field {
+	ref := make(map[string]map[int]field)
+	for _, m := range src.Modules {
+		index(m.Messages, ref)
+	}
+	if len(ref) == 0 {
+		fail("schema contains no messages")
+	}
+	return ref
+}
+
+type servicesData map[string]map[string]method
+
+func (current servicesData) methods() map[string]method {
+	all := make(map[string]method)
+	for service, methods := range current {
+		for rpc, m := range methods {
+			if service == "" || rpc == "" || m.Request == "" || m.Response == "" {
+				fail("invalid RPC %s.%s", service, rpc)
+			}
+			all[service+"."+rpc] = m
+		}
+	}
+	if len(all) == 0 {
+		fail("service list contains no RPCs")
+	}
+	return all
+}
+
+func verify(messages protoreflect.MessageDescriptors, ref map[string]map[int]field) (int, int) {
+	n, total := 0, 0
+	for i := 0; i < messages.Len(); i++ {
+		m := messages.Get(i)
+		fields, ok := ref["."+string(m.FullName())]
+		if !ok {
+			fail("unknown message %s", m.FullName())
+		}
+		n++
+		for j := 0; j < m.Fields().Len(); j++ {
+			f := m.Fields().Get(j)
+			old := fields[int(f.Number())]
+			kind := f.Kind().String()
+			if f.Message() != nil {
+				kind = "." + string(f.Message().FullName())
+			}
+			if old.Name != string(f.Name()) || old.Type != kind || old.Label != f.Cardinality().String() {
+				fail("field %s (%d) differs from target", f.FullName(), f.Number())
+			}
+			total++
+		}
+		k, l := verify(m.Messages(), ref)
+		n += k
+		total += l
+	}
+	return n, total
+}
+
+func main() {
+	if len(os.Args) > 1 && os.Args[1] == "diff" {
+		diff(os.Args[2:])
+		return
+	}
+	schema := flag.String("schema", "", "schema.json path")
+	services := flag.String("services", "", "services.json path")
+	web := flag.String("web", "", "liqi.json path")
+	write := flag.Bool("write", false, "write catalog and Lobby schema instead of checking them")
+	flag.Parse()
+	if *schema == "" || *services == "" || *web == "" || flag.NArg() != 0 {
+		flag.Usage()
+		os.Exit(2)
+	}
+	var src schemaData
+	var current servicesData
+	var previous struct {
+		Nested map[string]struct {
+			Nested map[string]struct {
+				Methods map[string]struct{ RequestType, ResponseType string }
+			}
+		}
+	}
+	read(*schema, schemaHash, &src)
+	read(*services, serviceHash, &current)
+	read(*web, webHash, &previous)
+
+	ref := src.messages()
+	n, fields := verify(wire.File_majsoul_proto.Messages(), ref)
+	all := current.methods()
+	active := len(all)
+	for service, s := range previous.Nested["lq"].Nested {
+		for rpc, m := range s.Methods {
+			name := service + "." + rpc
+			if v, ok := all[name]; ok {
+				if v.Request != m.RequestType || v.Response != m.ResponseType {
+					fail("signature changed for %s", name)
+				}
+				continue
+			}
+			all[name] = method{Request: m.RequestType, Response: m.ResponseType, archived: true}
+		}
+	}
+	missing := 0
+	var out strings.Builder
+	out.WriteString("// Code generated by internal/cmd/protocol. DO NOT EDIT.\n\npackage catalog\n\nvar signatures = [...]signature{\n")
+	for _, name := range slices.Sorted(maps.Keys(all)) {
+		m := all[name]
+		_, req := ref[".lq."+m.Request]
+		_, res := ref[".lq."+m.Response]
+		if !m.archived && !(req && res) {
+			missing++
+		}
+		fmt.Fprintf(&out, "{%q,%q,%q,%t,%t},\n", name, m.Request, m.Response, m.archived, req && res)
+	}
+	out.WriteString("}\n")
+	data, err := format.Source([]byte(out.String()))
+	if err != nil {
+		fail("%v", err)
+	}
+	projection := types(all, ref)
+	checkOrWrite(target, data, *write)
+	checkOrWrite("lq/messages.proto", projection, *write)
+	fmt.Printf("%d messages, %d fields, %d current RPCs (%d incomplete), %d archived\n", n, fields, active, missing, len(all)-active)
+}

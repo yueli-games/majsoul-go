@@ -1,0 +1,438 @@
+# Module, access, exact RPC, optional hand-written Go entry point | description
+# Unannotated Go entry points are generated. Every write needs an explicit grant.
+
+# Account
+Account      read     Lobby.fetchAccountChallengeRankInfo | 挑战排名资料
+Account      read     Lobby.fetchAccountCharacterInfo | 雀士解锁列表
+Account      read     Lobby.fetchAccountGameHuRecords | 和牌记录
+Account      read     Lobby.fetchAccountInfo Client.Profile | 本人资料和铜币
+Account      read     Lobby.fetchAccountInfoExtra | 扩展账号资料
+Account      read     Lobby.fetchAccountSettings | 账号设置
+Account      read     Lobby.fetchAccountState | 账号状态
+Account      read     Lobby.fetchClientValue | 客户端配置值与充值计数
+Account      read     Lobby.fetchCommentSetting | 留言设置
+Account      read     Lobby.fetchIDCardInfo | 实名认证状态和地区，不含证件号码
+Account      read     Lobby.fetchInfo | 大厅综合快照，含仓库、雀士、活动等分项
+Account      read     Lobby.fetchLastPrivacy | 最近的隐私协议版本
+Account      read     Lobby.fetchMisc | 充值记录、认证展示与房间设置
+Account      read     Lobby.fetchModNicknameTime | 上次修改昵称时间
+Account      read     Lobby.fetchMultiAccountBrief | 批量账号摘要
+Account      read     Lobby.fetchOauth2Info | 指定 OAuth 绑定的 OpenID
+Account      read     Lobby.fetchPhoneLoginBind | 手机登录绑定状态，不含手机号
+Account      read     Lobby.fetchRechargeInfo | 充值活动时间与充值记录
+Account      read     Lobby.fetchRefundOrder | 退款订单与处理期限
+Account      write    Lobby.checkPrivacy | 提交隐私协议版本确认
+Account      write    Lobby.createNickname | 初次设置昵称
+Account      write    Lobby.modifyBirthday | 修改生日
+Account      write    Lobby.modifyNickname | 使用指定道具修改昵称
+Account      write    Lobby.modifySignature | 修改个人签名
+Account      write    Lobby.setAccountFavoriteHu | 设置偏好和牌
+Account      write    Lobby.setVerifiedHidden | 修改认证标识的隐藏设置
+Account      write    Lobby.updateAccountSettings | 更新账号设置
+Account      write    Lobby.updateClientValue | 修改客户端配置值
+Account      write    Lobby.updateCommentSetting | 更新留言权限
+
+# Activity
+Activity     read     Lobby.fetchAccountActivityData | 本人活动进度
+Activity     read     Lobby.fetchActivityBuff | 活动增益
+Activity     read     Lobby.fetchActivityFlipInfo | 翻牌活动信息
+Activity     read     Lobby.fetchActivityInterval | 活动开放时段
+Activity     read     Lobby.fetchActivityList | 活动列表
+Activity     read     Lobby.fetchActivityRank | 活动排名
+Activity     read     Lobby.fetchBannerActivityData | 横幅活动数据
+Activity     read     Lobby.fetchDailySignActivityData | 每日签到活动数据
+Activity     read     Lobby.fetchFriendGiftActivityData | 好友赠礼活动数据
+Activity     read     Lobby.fetchVoteActivity | 投票活动信息
+Activity     write    Lobby.doActivitySignIn | 活动签到
+Activity     write    Lobby.exchangeActivityItem | 兑换活动道具
+Activity     write    Lobby.gainAccumulatedPointActivityReward | 领取累计积分奖励
+Activity     write    Lobby.gainMultiPointActivityReward | 领取多项积分奖励
+Activity     write    Lobby.receiveActivityGift | 领取活动礼物
+Activity     write    Lobby.receiveActivitySpotReward | 领取活动地点奖励
+Activity     write    Lobby.receiveAllActivityGift | 领取全部活动礼物
+Activity     write    Lobby.receiveUpgradeActivityReward | 领取活动升级奖励
+Activity     write    Lobby.sendActivityGiftToFriend | 向好友赠送活动礼物
+Activity     write    Lobby.setActivityBuff | 设置活动增益
+Activity     write    Lobby.unlockActivitySpot | 解锁活动地点
+Activity     write    Lobby.unlockActivitySpotEnding | 解锁地点结局
+Activity     write    Lobby.upgradeActivityBuff | 升级活动增益
+Activity     write    Lobby.upgradeActivityLevel | 提升活动等级
+Activity     write    Lobby.voteActivity | 参加活动投票
+
+# Amulet
+Amulet       read     Lobby.amuletActivityFetchBrief | 护符活动概览
+Amulet       read     Lobby.amuletActivityMaintainInfo | 护符活动维护信息
+Amulet       read     Lobby.fetchAmuletActivityData | 护符活动数据
+Amulet       write    Lobby.amuletActivityGameOperate | 执行护符对局操作
+Amulet       write    Lobby.amuletActivityGiveup | 放弃护符对局
+Amulet       write    Lobby.amuletActivityOperate | 执行护符活动操作
+Amulet       write    Lobby.amuletActivitySelectBookEffect | 选择书籍效果
+Amulet       write    Lobby.amuletActivitySetSkillLevel | 设置技能等级
+Amulet       write    Lobby.amuletActivityStartGame | 开始护符对局
+
+# Challenge
+Challenge    read     Lobby.fetchABMatchInfo | AB 对战信息
+Challenge    read     Lobby.fetchChallengeInfo | 挑战进度
+Challenge    read     Lobby.fetchChallengeSeason | 挑战赛季
+Challenge    read     Lobby.fetchMutiChallengeLevel | 多项挑战等级
+Challenge    write    Lobby.buyArenaTicket | 购买竞技场门票
+Challenge    write    Lobby.buyInABMatch | 购买 AB 对战资格
+Challenge    write    Lobby.buyShiLian | 购买试炼资格
+Challenge    write    Lobby.enterArena | 进入竞技场
+Challenge    write    Lobby.goNextShiLian | 进入下一阶段试炼
+Challenge    write    Lobby.matchShiLian | 进行试炼匹配
+Challenge    write    Lobby.quitABMatch | 退出 AB 对战
+Challenge    write    Lobby.receiveABMatchReward | 领取 AB 对战奖励
+Challenge    write    Lobby.receiveArenaReward | 领取竞技场奖励
+Challenge    write    Lobby.receiveChallengeRankReward | 领取挑战排名奖励
+Challenge    write    Lobby.refreshChallenge | 刷新挑战
+Challenge    write    Lobby.upgradeChallenge | 升级挑战
+
+# Characters
+Characters   read     Lobby.fetchAllCommonViews | 全部装扮方案
+Characters   read     Lobby.fetchCharacterInfo Client.Characters | 雀士、装扮和羁绊
+Characters   read     Lobby.fetchCommonView | 当前通用装扮
+Characters   read     Lobby.fetchCommonViews | 指定通用装扮
+Characters   read     Lobby.fetchRandomCharacter Client.RandomCharacters | 随机雀士与装扮池
+Characters   read     Lobby.fetchTitleList Client.Titles | 已持有称号
+Characters   write    Lobby.addFinishedEnding | 登记已完成结局
+Characters   write    Lobby.changeAvatar | 更换头像
+Characters   write    Lobby.changeCharacterSkin | 更换雀士皮肤
+Characters   write    Lobby.changeCharacterView | 更换雀士装扮
+Characters   write    Lobby.changeCommonView | 更换通用装扮
+Characters   write    Lobby.changeMainCharacter | 切换主雀士
+Characters   write    Lobby.receiveCharacterRewards | 领取雀士奖励
+Characters   write    Lobby.receiveEndingReward | 领取结局奖励
+Characters   write    Lobby.saveCommonViews | 保存装扮方案
+Characters   write    Lobby.sendGiftToCharacter | 赠送雀士礼物
+Characters   write    Lobby.setHiddenCharacter | 设置隐藏雀士
+Characters   write    Lobby.setHiddenHandsView | 设置手部装扮可见性
+Characters   write    Lobby.setLoadingImage | 设置加载图
+Characters   write    Lobby.setRandomCharacter | 设置随机雀士
+Characters   write    Lobby.updateCharacterSort | 更新雀士排序
+Characters   write    Lobby.upgradeCharacter | 升级雀士
+Characters   write    Lobby.useCommonView | 应用装扮方案
+Characters   write    Lobby.useTitle | 佩戴称号
+
+# Club
+Club         read     Lobby.majClubActivityFetchData | 社团经营活动数据
+Club         write    Lobby.majClubActivityFinishDay | 结束营业日
+Club         write    Lobby.majClubActivitySaveRoomData | 保存房间布局
+Club         write    Lobby.majClubActivityStartDay | 开始营业日
+Club         write    Lobby.majClubActivityUnlockDesktop | 解锁牌桌
+Club         write    Lobby.majClubActivityUnlockRoom | 解锁房间
+Club         write    Lobby.majClubActivityUpgradeCharacterPower | 提升角色能力
+Club         write    Lobby.majClubActivityUpgradeCharacterTag | 升级角色标签
+Club         write    Lobby.majClubActivityUpgradeRoomFee | 升级房间费用
+Club         write    Lobby.majClubActivityUpgradeWaiting | 升级等候区
+
+# Contests
+Contests     read     Lobby.fetchContestPlayerRank | 选手排名
+Contests     read     Lobby.fetchContestTeamMember | 队伍成员
+Contests     read     Lobby.fetchContestTeamPlayerRank | 队内选手排名
+Contests     read     Lobby.fetchContestTeamRank | 队伍排名
+Contests     read     Lobby.fetchCustomizedContestAuthInfo | 自定义赛事观战权限等级
+Contests     read     Lobby.fetchCustomizedContestByContestId | 按赛事编号查详情
+Contests     read     Lobby.fetchCustomizedContestGameLiveList | 赛事直播列表
+Contests     read     Lobby.fetchCustomizedContestGameRecords | 赛事牌谱
+Contests     read     Lobby.fetchCustomizedContestList | 赛事列表
+Contests     read     Lobby.fetchCustomizedContestOnlineInfo | 赛事在线信息
+Contests     read     Lobby.fetchManagerCustomizedContest | 管理者赛事详情
+Contests     read     Lobby.fetchManagerCustomizedContestList | 管理者赛事列表
+Contests     write    Lobby.createCustomizedContest | 创建自定义赛事
+Contests     write    Lobby.createGamePlan | 为赛事安排对局
+Contests     write    Lobby.enterCustomizedContest | 进入赛事
+Contests     write    Lobby.followCustomizedContest | 关注赛事
+Contests     write    Lobby.joinCustomizedContestChatRoom | 加入赛事聊天室并获取访问令牌
+Contests     write    Lobby.leaveCustomizedContest | 离开赛事
+Contests     write    Lobby.leaveCustomizedContestChatRoom | 离开赛事聊天室
+Contests     write    Lobby.sayChatMessage | 发送赛事聊天消息
+Contests     write    Lobby.signupCustomizedContest | 报名赛事
+Contests     write    Lobby.startCustomizedContest | 启动自定义赛事
+Contests     write    Lobby.stopCustomizedContest | 停止自定义赛事
+Contests     write    Lobby.unfollowCustomizedContest | 取消关注赛事
+Contests     write    Lobby.updateManagerCustomizedContest | 修改管理中的自定义赛事
+
+# Crafting
+Crafting     write    Lobby.combiningRecycleCraft | 回收合成物品
+Crafting     write    Lobby.finishCombiningOrder | 完成合成订单
+Crafting     write    Lobby.generateCombiningCraft | 生成合成物品
+Crafting     write    Lobby.moveCombiningCraft | 移动合成物品
+Crafting     write    Lobby.recoverCombiningRecycle | 找回回收物品
+
+# Diagnostics
+Diagnostics  write    Lobby.clientMessage | 发送调用方提供的客户端消息和时间戳
+Diagnostics  write    Lobby.logReport | 提交调用方提供的客户端统计和设备信息
+
+# Draws
+Draws        read     Lobby.fetchChestInfo | 寻觅绑定、活动与折扣信息
+Draws        write    Lobby.chestNewActivitySelect | 选择寻觅活动的奖池
+Draws        write    Lobby.openChest | 寻觅并返回奖励与累计次数
+Draws        write    Lobby.openGacha | 参加活动抽取
+Draws        write    Lobby.selectChestChooseGroupActivity | 选择分组寻觅活动的目标
+Draws        write    Lobby.selectChestChooseUpActivity | 选择概率提升活动的目标
+
+# Festival
+Festival     read     Lobby.fetchBingoActivityData | 宾果活动数据
+Festival     read     Lobby.richmanActivityChestInfo | 大富翁宝箱信息
+Festival     write    Lobby.bingoActivityReceiveReward | 领取宾果奖励
+Festival     write    Lobby.buyFestivalProposal | 购买节庆提案
+Festival     write    Lobby.digMine | 挖矿
+Festival     write    Lobby.feedActivityFeed | 活动喂食
+Festival     write    Lobby.marathonActivityFinishRace | 结束马拉松
+Festival     write    Lobby.marathonActivityStartRace | 开始马拉松
+Festival     write    Lobby.resolveFestivalActivityEvent | 处理节庆事件
+Festival     write    Lobby.resolveFestivalActivityProposal | 处理节庆提案
+Festival     write    Lobby.richmanAcitivitySpecialMove | 大富翁特殊移动
+Festival     write    Lobby.richmanActivityNextMove | 大富翁下一步
+Festival     write    Lobby.shootActivityAttackEnemies | 提交射击活动的回合操作
+Festival     write    Lobby.snowballActivityFinishBattle | 结束雪球对战
+Festival     write    Lobby.snowballActivityReceiveReward | 领取雪球奖励
+Festival     write    Lobby.snowballActivityStartBattle | 开始雪球对战
+Festival     write    Lobby.snowballActivityUpgrade | 雪球活动升级
+
+# Inventory
+Inventory    read     Lobby.fetchBagInfo Client.Bag | 仓库物品与数量
+Inventory    read     Lobby.fetchPlatformProducts | 平台商品、币种与价格
+Inventory    read     Lobby.fetchShopInfo Client.Shop | 杂货屋货架和购买记录
+Inventory    read     Lobby.fetchShopInterval | 商店开放时段
+Inventory    write    Lobby.buyFromChestShop | 按价格在寻觅商店兑换商品并返回折扣信息
+Inventory    write    Lobby.buyFromShop | 按商品与价格清单购买物品
+Inventory    write    Lobby.buyFromZHP | 在杂货屋购买道具
+Inventory    write    Lobby.composeShard | 合成碎片
+Inventory    write    Lobby.exchangeChestStone | 兑换寻觅石
+Inventory    write    Lobby.exchangeCurrency | 按兑换项转换货币
+Inventory    write    Lobby.exchangeDiamond | 兑换辉玉
+Inventory    write    Lobby.openAllRewardItem | 开启全部奖励道具
+Inventory    write    Lobby.openManualItem | 使用自选道具
+Inventory    write    Lobby.openPreChestItem | 开启预选宝箱道具
+Inventory    write    Lobby.openRandomRewardItem | 开启随机奖励道具
+Inventory    write    Lobby.refreshZHPShop | 刷新杂货屋货架
+Inventory    write    Lobby.sellItem | 出售指定物品及数量
+Inventory    write    Lobby.shopPurchase | 按商品类型和编号购买并返回账号变更
+Inventory    write    Lobby.useBagItem | 使用仓库道具
+
+# Island
+Island       write    Lobby.islandActivityBuy | 岛屿活动购买
+Island       write    Lobby.islandActivityMove | 岛屿移动
+Island       write    Lobby.islandActivitySell | 岛屿活动出售
+Island       write    Lobby.islandActivityTidyBag | 整理岛屿背包
+Island       write    Lobby.islandActivityUnlockBagGrid | 解锁背包格
+
+# Mailbox
+Mailbox      read     Lobby.fetchAnnouncement | 公告内容
+Mailbox      read     Lobby.fetchMailInfo Client.Mailbox | 邮件和待领附件摘要
+Mailbox      read     Lobby.fetchMaintainNotice | 维护公告
+Mailbox      read     Lobby.fetchRollingNotice | 滚动公告
+Mailbox      write    Lobby.deleteMail | 删除指定邮件
+Mailbox      write    Lobby.readAnnouncement | 标记公告已读
+Mailbox      write    Lobby.readMail | 标记邮件已读
+Mailbox      write    Lobby.takeAttachmentFromMail | 领取邮件附件
+
+# Matchmaking
+Matchmaking  write    Lobby.cancelMatch | 按模式取消匹配
+Matchmaking  write    Lobby.cancelUnifiedMatch | 取消统一匹配
+Matchmaking  write    Lobby.matchGame | 按模式加入匹配
+Matchmaking  write    Lobby.startUnifiedMatch | 开始统一匹配
+
+# Quest
+Quest        read     Lobby.mmoActivityFetchData | 组队活动数据
+Quest        write    Lobby.mmoActivityEquipFusion | 融合装备
+Quest        write    Lobby.mmoActivityFinishBattle | 结束组队战斗
+Quest        write    Lobby.mmoActivityReceiveSupportReward | 领取支援奖励
+Quest        write    Lobby.mmoActivitySetCharacter | 设置出战角色
+Quest        write    Lobby.mmoActivitySetEquip | 设置装备
+Quest        write    Lobby.mmoActivitySetTeamMember | 设置队员
+Quest        write    Lobby.mmoActivityStartBattle | 开始组队战斗
+Quest        write    Lobby.mmoActivityUpdateFriendList | 更新活动好友列表
+Quest        write    Lobby.questCrewActivityFeed | 队员喂食
+Quest        write    Lobby.questCrewActivityHire | 雇用队员
+Quest        write    Lobby.questCrewActivityRefreshMarket | 刷新招募市场
+Quest        write    Lobby.questCrewActivityStartQuest | 开始队伍委托
+
+# Rankings
+Rankings     read     Lobby.fetchAccountStatisticInfo Client.RankStats | 本人累计及月度段位战绩
+Rankings     read     Lobby.fetchAchievement Client.Achievements | 成就进度
+Rankings     read     Lobby.fetchAchievementRate | 成就达成率
+Rankings     read     Lobby.fetchChallengeLeaderboard | 挑战排行榜
+Rankings     read     Lobby.fetchGamePointRank | 对局积分排名
+Rankings     read     Lobby.fetchLevelLeaderboard | 等级排行榜
+Rankings     read     Lobby.fetchPeakSeasonData | 巅峰赛季 MR、场次、排名和邀请状态
+Rankings     read     Lobby.fetchRankPointLeaderboard | 段位积分排行榜
+Rankings     read     Lobby.fetchSeasonInfo | 赛季列表、状态和起止时间
+Rankings     read     Lobby.fetchSeasonLeaderboard | 赛季排行榜和本人排名
+Rankings     read     Lobby.fetchSelfGamePointRank | 本人对局积分排名
+Rankings     write    Lobby.confirmPeakSeason | 确认巅峰赛季邀请
+Rankings     write    Lobby.gainRankPointReward | 领取排名积分奖励
+Rankings     write    Lobby.receiveAchievementGroupReward | 领取成就组奖励
+Rankings     write    Lobby.receiveAchievementReward | 领取成就奖励
+Rankings     write    Lobby.setRankDisplayPreference | 修改段位展示偏好
+
+# Records
+Records      read     Lobby.fetchCollectedGameRecordList Client.Favorites | 收藏牌谱
+Records      read     Lobby.fetchGameRecord | 按编号取单局牌谱
+Records      read     Lobby.fetchGameRecordList Client.Records | 最近牌谱和本人结算
+Records      read     Lobby.fetchGameRecordListV2 | 按条件筛选牌谱
+Records      read     Lobby.fetchGameRecordsDetail | 批量牌谱详情
+Records      read     Lobby.fetchGameRecordsDetailV2 | 批量牌谱详情 V2
+Records      read     Lobby.fetchNextGameRecordList | 下一页牌谱
+Records      write    Lobby.addCollectedGameRecord | 收藏牌谱
+Records      write    Lobby.changeCollectedGameRecordRemarks | 修改收藏备注
+Records      write    Lobby.readGameRecord | 标记牌谱已读
+Records      write    Lobby.removeCollectedGameRecord | 取消收藏牌谱
+
+# Reports
+Reports      read     Lobby.fetchAnnualReportInfo | 年度报告起止时间
+Reports      read     Lobby.fetchSeerInfo | 牌谱分析剩余次数和期限
+Reports      read     Lobby.fetchSeerReport | 指定牌谱的逐局分析报告
+Reports      read     Lobby.fetchSeerReportList | 牌谱分析报告列表
+Reports      write    Lobby.createSeerReport | 为指定牌谱生成分析报告
+Reports      write    Lobby.generateAnnualReportToken | 申请年度报告访问令牌和链接
+
+# Rewards
+Rewards      read     Lobby.fetchDailySignInInfo Client.SignInDays | 签到天数
+Rewards      read     Lobby.fetchMonthTicketInfo Client.MonthTicket | 月卡有效期和领取时间
+Rewards      read     Lobby.fetchProgressRewardActivityInfo | 活动进度奖励信息
+Rewards      read     Lobby.fetchReviveCoinInfo Client.ReviveCoin | 复活币领取状态
+Rewards      read     Lobby.fetchVipReward Client.VIPRewards | 已领 VIP 奖励等级
+Rewards      write    Lobby.doDailySignIn | 每日签到
+Rewards      write    Lobby.gainReviveCoin | 领取复活币
+Rewards      write    Lobby.gainVipReward | 领取 VIP 奖励
+Rewards      write    Lobby.payMonthTicket | 领取月卡奖励
+Rewards      write    Lobby.progressRewardActivityReceive | 领取进度奖励
+Rewards      write    Lobby.receiveVersionReward | 领取版本奖励
+Rewards      write    Lobby.refreshDailyTask | 刷新每日任务
+Rewards      write    Lobby.useGiftCode | 兑换礼包码
+Rewards      write    Lobby.useSpecialGiftCode | 兑换特殊礼包码
+
+# Room
+Room         read     Lobby.fetchReadyPlayerList | 准备玩家列表
+Room         read     Lobby.fetchRoom | 所在房间信息
+Room         write    Lobby.addRoomRobot | 添加房间机器人
+Room         write    Lobby.createRoom | 创建房间
+Room         write    Lobby.dressingStatus | 设置房间内的换装状态
+Room         write    Lobby.joinRoom | 加入房间
+Room         write    Lobby.leaveRoom | 离开房间
+Room         write    Lobby.modifyRoom | 修改房间
+Room         write    Lobby.readyPlay | 设置准备状态
+Room         write    Lobby.roomKickPlayer | 将玩家移出房间
+Room         write    Lobby.setFriendRoomRandomBotChar | 设置友人房随机机器人角色
+Room         write    Lobby.startRoom | 开始房间对局
+
+# Server
+Server       read     Lobby.fetchConnectionInfo | 本次连接的网络端点
+Server       read     Lobby.fetchCurrentMatchInfo | 当前匹配信息
+Server       read     Lobby.fetchGamingInfo | 当前对局编号和位置，不返回连接令牌
+Server       read     Lobby.fetchQueueInfo | 排队信息
+Server       read     Lobby.fetchServerMaintenanceInfo | 功能和活动维护信息
+Server       read     Lobby.fetchServerSettings | 服务器设置
+Server       read     Lobby.fetchServerTime Client.ServerTime | 服务器时间
+Server       write    Lobby.cancelQueue | 取消排队
+
+# Session
+Session      session  Lobby.heatbeat Client.LobbyHeartbeat | 主动发送一次大厅心跳
+Session      session  Lobby.login Login | 登录账号
+Session      session  Lobby.loginBeat Client.LoginBeat | 按调用方提供的协议值发送登录心跳
+Session      session  Lobby.loginSuccess Client.ConfirmLogin | 向大厅确认登录完成
+Session      session  Lobby.logout Client.Logout | 向服务器登出，成功后关闭本地会话
+Session      session  Route.heartbeat Client.RouteHeartbeat | 主动发送一次网关心跳
+Session      session  Route.requestConnection Probe | 网关握手
+
+# Simulation
+Simulation   read     Lobby.fetchSimulationGameRank | 模拟活动排名
+Simulation   read     Lobby.fetchSimulationGameRecord | 模拟活动记录
+Simulation   read     Lobby.simV2ActivityFetchInfo | 模拟活动 V2 数据
+Simulation   write    Lobby.simV2ActivityEndMatch | 结束模拟比赛
+Simulation   write    Lobby.simV2ActivityGiveUp | 放弃模拟活动
+Simulation   write    Lobby.simV2ActivitySelectEvent | 选择模拟事件
+Simulation   write    Lobby.simV2ActivitySetUpgrade | 设置升级项目
+Simulation   write    Lobby.simV2ActivityStartMatch | 开始模拟比赛
+Simulation   write    Lobby.simV2ActivityStartSeason | 开始模拟赛季
+Simulation   write    Lobby.simV2ActivityTrain | 模拟训练 V2
+Simulation   write    Lobby.simulationActivityTrain | 模拟训练
+Simulation   write    Lobby.startSimulationActivityGame | 开始模拟游戏
+
+# Social
+Social       read     Lobby.fetchCommentContent | 留言内容
+Social       read     Lobby.fetchCommentList | 留言列表
+Social       read     Lobby.fetchFriendApplyList | 好友申请列表
+Social       read     Lobby.fetchFriendList Client.Friends | 好友人数和在线摘要
+Social       read     Lobby.fetchRecentFriend | 近期好友
+Social       read     Lobby.searchAccountByEid | 按外部编号搜索
+Social       read     Lobby.searchAccountById | 按编号搜索
+Social       read     Lobby.searchAccountByPattern | 按条件搜索
+Social       write    Lobby.applyFriend | 发送好友申请
+Social       write    Lobby.deleteComment | 删除留言
+Social       write    Lobby.handleFriendApply | 处理好友申请
+Social       write    Lobby.leaveComment | 发表留言
+Social       write    Lobby.likeSNS | 对动态点赞
+Social       write    Lobby.readSNS | 读取动态并更新已读状态
+Social       write    Lobby.remarkFriend | 设置好友备注
+Social       write    Lobby.removeFriend | 移除好友
+Social       write    Lobby.replySNS | 回复指定动态
+Social       write    Lobby.sendClientMessage | 向指定玩家发送客户端消息
+Social       write    Lobby.updateReadComment | 更新已读留言
+Social       write    Lobby.userComplain | 提交针对指定玩家的举报
+
+# Spectating
+Spectating   read     Lobby.fetchGameLiveInfo | 直播详情
+Spectating   read     Lobby.fetchGameLiveLeftSegment | 直播剩余分段
+Spectating   read     Lobby.fetchGameLiveList | 直播对局列表
+Spectating   write    Lobby.createGameObserveAuth | 为指定对局申请观战授权
+Spectating   write    Lobby.fetchOBToken | 申请指定对局的观战令牌
+Spectating   write    Lobby.refreshGameObserveAuth | 更新已有观战授权的有效期
+
+# Story
+Story        read     Lobby.fetchRPGBattleHistory | RPG 战斗记录
+Story        read     Lobby.fetchRPGBattleHistoryV2 | RPG 战斗记录 V2
+Story        write    Lobby.receiveRPGReward | 领取 RPG 奖励
+Story        write    Lobby.receiveRPGRewards | 批量领取 RPG 奖励
+Story        write    Lobby.storyActivityReceiveAllFinishReward | 领取全部剧情通关奖励
+Story        write    Lobby.storyActivityReceiveEndingReward | 领取剧情结局奖励
+Story        write    Lobby.storyActivityReceiveFinishReward | 领取剧情通关奖励
+Story        write    Lobby.storyActivityUnlock | 解锁剧情
+Story        write    Lobby.storyActivityUnlockEnding | 解锁剧情结局
+Story        write    Lobby.storyActivityUnlockEndingAndReceive | 解锁并领取结局奖励
+
+# Surveys
+Surveys      read     Lobby.fetchQuestionnaireDetail | 问卷详情
+Surveys      read     Lobby.fetchQuestionnaireList | 问卷列表和已完成编号
+Surveys      write    Lobby.submitQuestionnaire | 提交问卷答案
+
+# Tasks
+Tasks        read     Lobby.fetchDailyTask Client.DailyTasks | 每日任务进度
+Tasks        write    Lobby.completeActivityFlipTask | 完成翻牌任务
+Tasks        write    Lobby.completeActivityFlipTaskBatch | 批量完成翻牌任务
+Tasks        write    Lobby.completeActivityTask | 完成活动任务
+Tasks        write    Lobby.completeActivityTaskBatch | 批量完成活动任务
+Tasks        write    Lobby.completePeriodActivityTask | 完成周期任务
+Tasks        write    Lobby.completePeriodActivityTaskBatch | 批量完成周期任务
+Tasks        write    Lobby.completeRandomActivityTask | 完成随机任务
+Tasks        write    Lobby.completeRandomActivityTaskBatch | 批量完成随机任务
+Tasks        write    Lobby.completeSegmentTaskReward | 完成阶段任务奖励
+Tasks        write    Lobby.receiveActivityFlipTask | 领取翻牌任务
+Tasks        write    Lobby.receiveActivityFlipTaskBatch | 批量领取翻牌任务
+Tasks        write    Lobby.taskRequest | 提交任务参数列表
+
+# Village
+Village      read     Lobby.getFriendVillageData | 好友村庄数据
+Village      write    Lobby.completeVillageTask | 完成村庄任务
+Village      write    Lobby.nextRoundVillage | 进入村庄下一轮
+Village      write    Lobby.receiveVillageBuildingReward | 领取村庄建筑奖励
+Village      write    Lobby.receiveVillageTripReward | 领取旅行奖励
+Village      write    Lobby.setVillageWorker | 安排村庄工人
+Village      write    Lobby.startVillageTrip | 开始村庄旅行
+Village      write    Lobby.upgradeVillageBuilding | 升级村庄建筑
+
+# Workshop
+Workshop     read     Lobby.majWorkshopActivityFetchData | 工坊活动数据
+Workshop     write    Lobby.majWorkshopActivityCollect | 收取工坊物品
+Workshop     write    Lobby.majWorkshopActivityCraft | 制作工坊物品
+Workshop     write    Lobby.majWorkshopActivityGardenRestore | 恢复花园
+Workshop     write    Lobby.majWorkshopActivityGardenRestoreAndCollect | 恢复花园并收取
+Workshop     write    Lobby.majWorkshopActivityQuickCraft | 快速制作
+Workshop     write    Lobby.majWorkshopActivityRead | 标记工坊已读
+Workshop     write    Lobby.majWorkshopActivityRecovery | 工坊恢复
+Workshop     write    Lobby.majWorkshopActivitySetSelectedOrder | 选择工坊订单
+Workshop     write    Lobby.majWorkshopActivitySubmitOrder | 提交工坊订单
+Workshop     write    Lobby.majWorkshopActivityUnderstandOrder | 研究工坊订单

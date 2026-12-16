@@ -1,0 +1,7 @@
+/.task/
+.DS_Store
+.env
+.env.*
+*.secret
+*.test
+/coverage.out
