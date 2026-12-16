@@ -3,7 +3,7 @@ package catalog
 // PackageVersion and ResourceVersion identify the target WebGL build.
 const (
 	PackageVersion  = "4.0.52"
-	ResourceVersion = "0.16.303"
+	ResourceVersion = "0.16.304"
 )
 
 // Access indicates what an implemented method is allowed to do.
@@ -37,6 +37,9 @@ type observation struct {
 // Each build needs its own real observations. Keep older observations
 // for History, never carry a success or rejection into a later release.
 var evidence = map[build]map[string]observation{
+	{"4.0.52", "0.16.304"}: {
+		RequestConnection: {"2026-12-16", 0},
+	},
 	{"4.0.52", "0.16.303"}: {
 		FetchAccountSettings:  {"2026-12-16", 0},
 		FetchAnnualReportInfo: {"2026-12-16", 0},

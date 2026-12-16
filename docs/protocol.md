@@ -28,7 +28,7 @@
 
 ## 可复现的输入
 
-当前目标是 2026-12-16 的[官方 WebGL 客户端](https://game.maj-soul.com/1/index.html) `4.0.52`，配套资源 `0.16.303`。当日 [ASTC 资源清单](https://game.maj-soul.com/assetbundles/ASTC/bundle_hash.txt)的指纹为 `8167a30cb9fd1e6bc7fb32f27c766d8f3f725068`，[DXT 资源清单](https://game.maj-soul.com/assetbundles/DXT/bundle_hash.txt)的指纹为 `4138629d5ebc65ae90709085717ff3f8b3110571`。两个资源配置的 11 组协议声明内容一致。开服后重新生成的消息定义与服务签名均与维护期间的快照逐字节相同。用[开源协议解析器](https://github.com/4n3u/MajsoulData/blob/95c6efe53511baea8d2dbabcc2a7781759c7f45e/src/protocol.py)的格式整理出新协议。SDK 内不保存客户端代码或游戏素材。
+当前目标是 2026-12-16 的[官方 WebGL 客户端](https://game.maj-soul.com/1/index.html) `4.0.52`，配套资源 `0.16.304`。当日 [ASTC 资源清单](https://game.maj-soul.com/assetbundles/ASTC/bundle_hash.txt)的指纹为 `0960fd3a4c1c7525bbf31a41c1ff76545b872b6c`，[DXT 资源清单](https://game.maj-soul.com/assetbundles/DXT/bundle_hash.txt)的指纹为 `1c01a20b59d7a8585ccbf0455ed344804c80dd19`。两个资源配置的 11 组协议声明和杂货屋表逐字节一致。根据 `0.16.304` 重新生成的消息定义与服务签名和 `0.16.303` 的文件散列完全相同。用[开源协议解析器](https://github.com/4n3u/MajsoulData/blob/95c6efe53511baea8d2dbabcc2a7781759c7f45e/src/protocol.py)的格式整理出新协议。SDK 内不保存客户端代码或游戏素材。
 
 以 [4.0.51 的固定公开快照](https://github.com/4n3u/MajsoulData/tree/95c6efe53511baea8d2dbabcc2a7781759c7f45e/data/protocol)和[本次审查的声明差异](../internal/spec/webgl-4.0.52.patch)复原目标版本。补丁只在准备生成输入时使用，运行时只支持上面的目标版本。历史对照采用[网页公开的 liqi.json](https://game.maj-soul.com/1/v0.11.243.w/res/proto/liqi.json)。生成器对最终文件做 SHA-256 校验。日常编译和测试不下载协议文件。
 

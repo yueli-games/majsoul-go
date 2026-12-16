@@ -7,12 +7,12 @@
 <!-- BEGIN SDK COUNTS -->
 **374 个不同的 RPC 已有可调用的 Go 方法**，分布在 31 个模块中。包括 124 个查询、243 个需要单独授权的操作和 7 个会话接口。
 
-目录共 500 项。实测状态只统计客户端包 `4.0.52` 和资源 `0.16.303`。旧版本结果可用 `api -history` 查看。
+目录共 500 项。实测状态只统计客户端包 `4.0.52` 和资源 `0.16.304`。旧版本结果可用 `api -history` 查看。
 
 | 标签 | Go 常量 | 数量 | 调用情况 |
 | --- | --- | ---: | --- |
-| `verified` | `catalog.StatusVerified` | 11 | 真实服务成功返回，SDK 已解析 |
-| `pending` | `catalog.StatusPending` | 363 | 已有实现，115 个查询、243 个操作和 5 个会话接口待当前版本实测 |
+| `verified` | `catalog.StatusVerified` | 1 | 真实服务成功返回，SDK 已解析 |
+| `pending` | `catalog.StatusPending` | 373 | 已有实现，124 个查询、243 个操作和 6 个会话接口待当前版本实测 |
 | `rejected` | `catalog.StatusRejected` | 0 | 已发起真实调用，服务器拒绝，保留日期和错误码 |
 | `listed` | `catalog.StatusListed` | 116 | 有签名，没有调用入口，`Method.Reason` 标明原因 |
 | `archived` | `catalog.StatusArchived` | 10 | 只在历史对照快照出现，没有调用入口 |
