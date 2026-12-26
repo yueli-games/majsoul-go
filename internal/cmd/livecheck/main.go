@@ -107,6 +107,7 @@ func note(o *outcome, err error) {
 // Do not emit raw payloads, private error strings, account data or credentials.
 func execute(ctx context.Context, r *report, cred majsoul.Credentials, plan []step) bool {
 	r.UTC = time.Now().UTC().Format(time.RFC3339)
+	r.Web, r.Package, r.Resource = "", "", ""
 	for i := range r.Checks {
 		r.Checks[i].Status = "skipped"
 	}
@@ -125,7 +126,8 @@ func execute(ctx context.Context, r *report, cred majsoul.Credentials, plan []st
 		return false
 	}
 	defer client.Close()
-	r.Web = client.Version().Web
+	v := client.Version()
+	r.Web, r.Package, r.Resource = v.Web, v.Package, v.Resource
 	r.Checks[0].Status = "ok"
 	r.Checks[1].Status = "ok"
 	if client.PlayingAtLogin() {

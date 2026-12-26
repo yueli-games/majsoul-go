@@ -28,22 +28,28 @@ type response interface {
 }
 
 type pendingCall struct {
-	id     uint16
-	name   string
-	result chan []byte
+	id        uint16
+	name      string
+	result    chan []byte
+	copperSeq uint64 // captured in wire order before handing off the reply
 }
 
 // A single reader owns all incoming frames. The gate allows one outstanding
-// request. The mutex guards the active request and terminal error, not I/O.
+// request. The mutex guards the active request, wallet and terminal error,
+// never I/O.
 type session struct {
-	ws       *websocket.Conn
-	gate     chan struct{}
-	done     chan struct{}
-	balance  chan struct{}
-	nextID   uint16
-	mu       sync.Mutex
-	active   *pendingCall
-	terminal error
+	gateway   Gateway
+	source    connector
+	ws        *websocket.Conn
+	gate      chan struct{}
+	done      chan struct{}
+	balance   chan struct{}
+	nextID    uint16
+	mu        sync.Mutex
+	active    *pendingCall
+	terminal  error
+	copper    uint32
+	copperSeq uint64
 }
 
 func start(ws *websocket.Conn) *session {
@@ -88,13 +94,20 @@ func (s *session) notify(msg *wire.Wrapper) error {
 		if err := decode(msg.Data, &event); err != nil {
 			return err
 		}
+		var final *wire.AccountUpdate_NumericalUpdate
 		for _, change := range event.GetUpdate().GetNumerical() {
-			if change.Id == copperID {
-				select {
-				case s.balance <- struct{}{}:
-				default:
-				}
-				break
+			if change.GetId() == copperID {
+				final = change
+			}
+		}
+		if final != nil {
+			s.mu.Lock()
+			s.copper = final.GetFinal()
+			s.copperSeq++
+			s.mu.Unlock()
+			select {
+			case s.balance <- struct{}{}:
+			default:
 			}
 		}
 	}
@@ -110,8 +123,21 @@ func (s *session) deliver(id uint16, msg *wire.Wrapper) error {
 		return ErrProtocol
 	}
 	s.active = nil
+	call.copperSeq = s.copperSeq
 	call.result <- msg.Data
 	return nil
+}
+
+// The reader can process a newer notification while the caller decodes a
+// reply. Only apply an explicit balance if no later push superseded it.
+// Login and profile RPCs run under the same request gate.
+func (s *session) accountCopper(seq uint64, gold *uint32) uint32 {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if gold != nil && seq == s.copperSeq {
+		s.copper = *gold
+	}
+	return s.copper
 }
 
 func (s *session) read() {
@@ -227,6 +253,12 @@ func (s *session) call(ctx context.Context, method string, req, out proto.Messag
 			s.stop(ErrAccount)
 			return ErrAccount
 		}
+		reply.Account.Gold = proto.Uint32(s.accountCopper(call.copperSeq, reply.Account.Gold))
+	}
+	if login, ok := out.(*wire.ResLogin); ok && login.Account != nil {
+		// Keep the original login snapshot immutable, even if a push has
+		// already arrived. Only the session's live balance advances.
+		s.accountCopper(call.copperSeq, login.Account.Gold)
 	}
 	return nil
 }

@@ -2,6 +2,7 @@ package majsoul
 
 import (
 	"context"
+	"errors"
 
 	"github.com/yueli-games/majsoul-go/catalog"
 	"github.com/yueli-games/majsoul-go/lobby"
@@ -39,6 +40,41 @@ func (c *Client) Actions(names ...string) (lobby.Actions, error) {
 		if !allowed[name] {
 			return ErrActionDenied
 		}
+		if err := c.checkProtocol(ctx); err != nil {
+			return err
+		}
 		return c.s.call(ctx, name, req, res, catalog.AccessWrite)
 	}), nil
+}
+
+// CheckWriteVersion checks a parked connection against the live fingerprint
+// and verifies its protocol before the caller reserves any local budget.
+func (c *Client) CheckWriteVersion(ctx context.Context) error {
+	if err := c.s.source.sameRelease(ctx, c.s.gateway.BundleHash); err != nil {
+		if errors.Is(err, ErrVersion) {
+			c.s.stop(ErrVersion)
+		}
+		return err
+	}
+	return c.checkProtocol(ctx)
+}
+
+// A cache file can save a version lookup. It cannot grant write permission.
+func (c *Client) checkProtocol(ctx context.Context) error {
+	g := c.s.gateway
+	if g.BundleHash == reviewedDXT && g.Resource == catalog.ResourceVersion {
+		return nil
+	}
+	r, err := c.s.source.release(ctx, g.BundleHash)
+	if err != nil {
+		return err
+	}
+	ok, err := c.s.source.writesAllowed(ctx, r)
+	if err != nil {
+		return err
+	}
+	if !ok || r.version != g.Resource {
+		return ErrWriteVersion
+	}
+	return nil
 }

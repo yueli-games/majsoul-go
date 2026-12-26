@@ -18245,27 +18245,28 @@ func (x *RecordListEntry) GetStandardRule() uint32 {
 }
 
 type RecordPlayerResult struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	Rank           uint32                 `protobuf:"varint,1,opt,name=rank,proto3" json:"rank,omitempty"`
-	AccountId      uint32                 `protobuf:"varint,2,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
-	Nickname       string                 `protobuf:"bytes,3,opt,name=nickname,proto3" json:"nickname,omitempty"`
-	Level          *AccountLevel          `protobuf:"bytes,4,opt,name=level,proto3" json:"level,omitempty"`
-	Level3         *AccountLevel          `protobuf:"bytes,5,opt,name=level3,proto3" json:"level3,omitempty"`
-	Seat           uint32                 `protobuf:"varint,6,opt,name=seat,proto3" json:"seat,omitempty"`
-	Pt             int32                  `protobuf:"varint,7,opt,name=pt,proto3" json:"pt,omitempty"`
-	Point          int32                  `protobuf:"varint,8,opt,name=point,proto3" json:"point,omitempty"`
-	MaxHuType      uint32                 `protobuf:"varint,9,opt,name=max_hu_type,json=maxHuType,proto3" json:"max_hu_type,omitempty"`
-	ActionLiqi     uint32                 `protobuf:"varint,10,opt,name=action_liqi,json=actionLiqi,proto3" json:"action_liqi,omitempty"`
-	ActionRong     uint32                 `protobuf:"varint,11,opt,name=action_rong,json=actionRong,proto3" json:"action_rong,omitempty"`
-	ActionZimo     uint32                 `protobuf:"varint,12,opt,name=action_zimo,json=actionZimo,proto3" json:"action_zimo,omitempty"`
-	ActionChong    uint32                 `protobuf:"varint,13,opt,name=action_chong,json=actionChong,proto3" json:"action_chong,omitempty"`
-	Verified       uint32                 `protobuf:"varint,14,opt,name=verified,proto3" json:"verified,omitempty"`
-	OriginMr       uint32                 `protobuf:"varint,15,opt,name=origin_mr,json=originMr,proto3" json:"origin_mr,omitempty"`
-	FinalMr        uint32                 `protobuf:"varint,16,opt,name=final_mr,json=finalMr,proto3" json:"final_mr,omitempty"`
-	OriginMrRank   uint32                 `protobuf:"varint,17,opt,name=origin_mr_rank,json=originMrRank,proto3" json:"origin_mr_rank,omitempty"`
-	PeakTemplateId uint32                 `protobuf:"varint,18,opt,name=peak_template_id,json=peakTemplateId,proto3" json:"peak_template_id,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	state                 protoimpl.MessageState `protogen:"open.v1"`
+	Rank                  uint32                 `protobuf:"varint,1,opt,name=rank,proto3" json:"rank,omitempty"`
+	AccountId             uint32                 `protobuf:"varint,2,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	Nickname              string                 `protobuf:"bytes,3,opt,name=nickname,proto3" json:"nickname,omitempty"`
+	Level                 *AccountLevel          `protobuf:"bytes,4,opt,name=level,proto3" json:"level,omitempty"`
+	Level3                *AccountLevel          `protobuf:"bytes,5,opt,name=level3,proto3" json:"level3,omitempty"`
+	Seat                  uint32                 `protobuf:"varint,6,opt,name=seat,proto3" json:"seat,omitempty"`
+	Pt                    int32                  `protobuf:"varint,7,opt,name=pt,proto3" json:"pt,omitempty"`
+	Point                 int32                  `protobuf:"varint,8,opt,name=point,proto3" json:"point,omitempty"`
+	MaxHuType             uint32                 `protobuf:"varint,9,opt,name=max_hu_type,json=maxHuType,proto3" json:"max_hu_type,omitempty"`
+	ActionLiqi            uint32                 `protobuf:"varint,10,opt,name=action_liqi,json=actionLiqi,proto3" json:"action_liqi,omitempty"`
+	ActionRong            uint32                 `protobuf:"varint,11,opt,name=action_rong,json=actionRong,proto3" json:"action_rong,omitempty"`
+	ActionZimo            uint32                 `protobuf:"varint,12,opt,name=action_zimo,json=actionZimo,proto3" json:"action_zimo,omitempty"`
+	ActionChong           uint32                 `protobuf:"varint,13,opt,name=action_chong,json=actionChong,proto3" json:"action_chong,omitempty"`
+	Verified              uint32                 `protobuf:"varint,14,opt,name=verified,proto3" json:"verified,omitempty"`
+	OriginMr              uint32                 `protobuf:"varint,15,opt,name=origin_mr,json=originMr,proto3" json:"origin_mr,omitempty"`
+	FinalMr               uint32                 `protobuf:"varint,16,opt,name=final_mr,json=finalMr,proto3" json:"final_mr,omitempty"`
+	OriginMrRank          uint32                 `protobuf:"varint,17,opt,name=origin_mr_rank,json=originMrRank,proto3" json:"origin_mr_rank,omitempty"`
+	PeakTemplateId        uint32                 `protobuf:"varint,18,opt,name=peak_template_id,json=peakTemplateId,proto3" json:"peak_template_id,omitempty"`
+	RankDisplayPreference uint32                 `protobuf:"varint,19,opt,name=rank_display_preference,json=rankDisplayPreference,proto3" json:"rank_display_preference,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *RecordPlayerResult) Reset() {
@@ -18420,6 +18421,13 @@ func (x *RecordPlayerResult) GetOriginMrRank() uint32 {
 func (x *RecordPlayerResult) GetPeakTemplateId() uint32 {
 	if x != nil {
 		return x.PeakTemplateId
+	}
+	return 0
+}
+
+func (x *RecordPlayerResult) GetRankDisplayPreference() uint32 {
+	if x != nil {
+		return x.RankDisplayPreference
 	}
 	return 0
 }
@@ -57917,22 +57925,23 @@ func (x *ResFetchAccountInfoExtra_GameHuTypeDetail) GetCount() uint32 {
 }
 
 type ResFetchAccountInfoExtra_AccountInfoGameRecord_AccountGameResult struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	Rank           uint32                 `protobuf:"varint,1,opt,name=rank,proto3" json:"rank,omitempty"`
-	AccountId      uint32                 `protobuf:"varint,2,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
-	Nickname       string                 `protobuf:"bytes,3,opt,name=nickname,proto3" json:"nickname,omitempty"`
-	Verified       uint32                 `protobuf:"varint,4,opt,name=verified,proto3" json:"verified,omitempty"`
-	GradingScore   int32                  `protobuf:"varint,5,opt,name=grading_score,json=gradingScore,proto3" json:"grading_score,omitempty"`
-	FinalPoint     int32                  `protobuf:"varint,6,opt,name=final_point,json=finalPoint,proto3" json:"final_point,omitempty"`
-	Seat           uint32                 `protobuf:"varint,7,opt,name=seat,proto3" json:"seat,omitempty"`
-	Level          *AccountLevel          `protobuf:"bytes,8,opt,name=level,proto3" json:"level,omitempty"`
-	Level3         *AccountLevel          `protobuf:"bytes,9,opt,name=level3,proto3" json:"level3,omitempty"`
-	OriginMr       uint32                 `protobuf:"varint,10,opt,name=origin_mr,json=originMr,proto3" json:"origin_mr,omitempty"`
-	FinalMr        uint32                 `protobuf:"varint,11,opt,name=final_mr,json=finalMr,proto3" json:"final_mr,omitempty"`
-	OriginMrRank   uint32                 `protobuf:"varint,12,opt,name=origin_mr_rank,json=originMrRank,proto3" json:"origin_mr_rank,omitempty"`
-	PeakTemplateId uint32                 `protobuf:"varint,13,opt,name=peak_template_id,json=peakTemplateId,proto3" json:"peak_template_id,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	state                 protoimpl.MessageState `protogen:"open.v1"`
+	Rank                  uint32                 `protobuf:"varint,1,opt,name=rank,proto3" json:"rank,omitempty"`
+	AccountId             uint32                 `protobuf:"varint,2,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	Nickname              string                 `protobuf:"bytes,3,opt,name=nickname,proto3" json:"nickname,omitempty"`
+	Verified              uint32                 `protobuf:"varint,4,opt,name=verified,proto3" json:"verified,omitempty"`
+	GradingScore          int32                  `protobuf:"varint,5,opt,name=grading_score,json=gradingScore,proto3" json:"grading_score,omitempty"`
+	FinalPoint            int32                  `protobuf:"varint,6,opt,name=final_point,json=finalPoint,proto3" json:"final_point,omitempty"`
+	Seat                  uint32                 `protobuf:"varint,7,opt,name=seat,proto3" json:"seat,omitempty"`
+	Level                 *AccountLevel          `protobuf:"bytes,8,opt,name=level,proto3" json:"level,omitempty"`
+	Level3                *AccountLevel          `protobuf:"bytes,9,opt,name=level3,proto3" json:"level3,omitempty"`
+	OriginMr              uint32                 `protobuf:"varint,10,opt,name=origin_mr,json=originMr,proto3" json:"origin_mr,omitempty"`
+	FinalMr               uint32                 `protobuf:"varint,11,opt,name=final_mr,json=finalMr,proto3" json:"final_mr,omitempty"`
+	OriginMrRank          uint32                 `protobuf:"varint,12,opt,name=origin_mr_rank,json=originMrRank,proto3" json:"origin_mr_rank,omitempty"`
+	PeakTemplateId        uint32                 `protobuf:"varint,13,opt,name=peak_template_id,json=peakTemplateId,proto3" json:"peak_template_id,omitempty"`
+	RankDisplayPreference uint32                 `protobuf:"varint,14,opt,name=rank_display_preference,json=rankDisplayPreference,proto3" json:"rank_display_preference,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *ResFetchAccountInfoExtra_AccountInfoGameRecord_AccountGameResult) Reset() {
@@ -58052,6 +58061,13 @@ func (x *ResFetchAccountInfoExtra_AccountInfoGameRecord_AccountGameResult) GetOr
 func (x *ResFetchAccountInfoExtra_AccountInfoGameRecord_AccountGameResult) GetPeakTemplateId() uint32 {
 	if x != nil {
 		return x.PeakTemplateId
+	}
+	return 0
+}
+
+func (x *ResFetchAccountInfoExtra_AccountInfoGameRecord_AccountGameResult) GetRankDisplayPreference() uint32 {
+	if x != nil {
+		return x.RankDisplayPreference
 	}
 	return 0
 }
@@ -64628,7 +64644,7 @@ const file_messages_proto_rawDesc = "" +
 	"\x03tag\x18\x05 \x01(\rR\x03tag\x12\x16\n" +
 	"\x06subtag\x18\x06 \x01(\rR\x06subtag\x128\n" +
 	"\aplayers\x18\a \x03(\v2\x1e.majsoul.lq.RecordPlayerResultR\aplayers\x12#\n" +
-	"\rstandard_rule\x18\b \x01(\rR\fstandardRule\"\xc9\x04\n" +
+	"\rstandard_rule\x18\b \x01(\rR\fstandardRule\"\x81\x05\n" +
 	"\x12RecordPlayerResult\x12\x12\n" +
 	"\x04rank\x18\x01 \x01(\rR\x04rank\x12\x1d\n" +
 	"\n" +
@@ -64652,7 +64668,8 @@ const file_messages_proto_rawDesc = "" +
 	"\torigin_mr\x18\x0f \x01(\rR\boriginMr\x12\x19\n" +
 	"\bfinal_mr\x18\x10 \x01(\rR\afinalMr\x12$\n" +
 	"\x0eorigin_mr_rank\x18\x11 \x01(\rR\foriginMrRank\x12(\n" +
-	"\x10peak_template_id\x18\x12 \x01(\rR\x0epeakTemplateId\"/\n" +
+	"\x10peak_template_id\x18\x12 \x01(\rR\x0epeakTemplateId\x126\n" +
+	"\x17rank_display_preference\x18\x13 \x01(\rR\x15rankDisplayPreference\"/\n" +
 	"\x0eReqAccountInfo\x12\x1d\n" +
 	"\n" +
 	"account_id\x18\x01 \x01(\rR\taccountId\"8\n" +
@@ -66045,7 +66062,8 @@ const file_messages_proto_rawDesc = "" +
 	"\x05hands\x18\x05 \x03(\tR\x05hands\x12\x12\n" +
 	"\x04ming\x18\x06 \x03(\tR\x04ming\x12\x14\n" +
 	"\x05hupai\x18\a \x01(\tR\x05hupai\x12\x17\n" +
-	"\ahu_fans\x18\b \x03(\rR\x06huFans\"\xdf\t\n" +
+	"\ahu_fans\x18\b \x03(\rR\x06huFans\"\x97\n" +
+	"\n" +
 	"\x18ResFetchAccountInfoExtra\x12'\n" +
 	"\x05error\x18\x01 \x01(\v2\x11.majsoul.lq.ErrorR\x05error\x12]\n" +
 	"\frecent_games\x18\x02 \x03(\v2:.majsoul.lq.ResFetchAccountInfoExtra.AccountInfoGameRecordR\vrecentGames\x12]\n" +
@@ -66053,7 +66071,7 @@ const file_messages_proto_rawDesc = "" +
 	"\x11game_rank_details\x18\x04 \x03(\v2:.majsoul.lq.ResFetchAccountInfoExtra.AccountGameRankDetailR\x0fgameRankDetails\x1aA\n" +
 	"\x15AccountGameRankDetail\x12\x12\n" +
 	"\x04rank\x18\x01 \x01(\rR\x04rank\x12\x14\n" +
-	"\x05count\x18\x02 \x01(\rR\x05count\x1a\xf2\x05\n" +
+	"\x05count\x18\x02 \x01(\rR\x05count\x1a\xaa\x06\n" +
 	"\x15AccountInfoGameRecord\x12\x12\n" +
 	"\x04uuid\x18\x01 \x01(\tR\x04uuid\x12\x1d\n" +
 	"\n" +
@@ -66064,7 +66082,7 @@ const file_messages_proto_rawDesc = "" +
 	"\x04rank\x18\x06 \x01(\rR\x04rank\x12\x1f\n" +
 	"\vfinal_point\x18\a \x01(\rR\n" +
 	"finalPoint\x12f\n" +
-	"\aresults\x18\b \x03(\v2L.majsoul.lq.ResFetchAccountInfoExtra.AccountInfoGameRecord.AccountGameResultR\aresults\x1a\xc2\x03\n" +
+	"\aresults\x18\b \x03(\v2L.majsoul.lq.ResFetchAccountInfoExtra.AccountInfoGameRecord.AccountGameResultR\aresults\x1a\xfa\x03\n" +
 	"\x11AccountGameResult\x12\x12\n" +
 	"\x04rank\x18\x01 \x01(\rR\x04rank\x12\x1d\n" +
 	"\n" +
@@ -66081,7 +66099,8 @@ const file_messages_proto_rawDesc = "" +
 	" \x01(\rR\boriginMr\x12\x19\n" +
 	"\bfinal_mr\x18\v \x01(\rR\afinalMr\x12$\n" +
 	"\x0eorigin_mr_rank\x18\f \x01(\rR\foriginMrRank\x12(\n" +
-	"\x10peak_template_id\x18\r \x01(\rR\x0epeakTemplateId\x1a<\n" +
+	"\x10peak_template_id\x18\r \x01(\rR\x0epeakTemplateId\x126\n" +
+	"\x17rank_display_preference\x18\x0e \x01(\rR\x15rankDisplayPreference\x1a<\n" +
 	"\x10GameHuTypeDetail\x12\x12\n" +
 	"\x04type\x18\x01 \x01(\rR\x04type\x12\x14\n" +
 	"\x05count\x18\x02 \x01(\rR\x05count\"\xc2\x01\n" +

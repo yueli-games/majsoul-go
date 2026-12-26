@@ -7,12 +7,12 @@
 <!-- BEGIN SDK COUNTS -->
 **374 个不同的 RPC 已有可调用的 Go 方法**，分布在 31 个模块中。包括 124 个查询、243 个需要单独授权的操作和 7 个会话接口。
 
-目录共 500 项。实测状态只统计客户端包 `4.0.52` 和资源 `0.16.304`。旧版本结果可用 `api -history` 查看。
+目录共 500 项。实测状态只统计客户端包 `4.0.52` 和资源 `0.16.306`。旧版本结果可用 `api -history` 查看。
 
 | 标签 | Go 常量 | 数量 | 调用情况 |
 | --- | --- | ---: | --- |
-| `verified` | `catalog.StatusVerified` | 1 | 真实服务成功返回，SDK 已解析 |
-| `pending` | `catalog.StatusPending` | 373 | 已有实现，124 个查询、243 个操作和 6 个会话接口待当前版本实测 |
+| `verified` | `catalog.StatusVerified` | 2 | 真实服务成功返回，SDK 已解析 |
+| `pending` | `catalog.StatusPending` | 372 | 已有实现，124 个查询、243 个操作和 5 个会话接口待当前版本实测 |
 | `rejected` | `catalog.StatusRejected` | 0 | 已发起真实调用，服务器拒绝，保留日期和错误码 |
 | `listed` | `catalog.StatusListed` | 116 | 有签名，没有调用入口，`Method.Reason` 标明原因 |
 | `archived` | `catalog.StatusArchived` | 10 | 只在历史对照快照出现，没有调用入口 |
@@ -137,11 +137,13 @@ defer client.Close()
 
 ### 客户端集成
 
-- `DiscoverGateway(ctx)` 只下载公开配置。可以缓存返回的 `Gateway`，读回时用 `Validate()` 核对包版本、网页版本和官方地址。`gateway.Probe(ctx)` 只检查线路与握手。
+- `DiscoverGateway(ctx)` 从官方站点读取网页路由、客户端包和 WebGL 登录资源版本。可缓存 `Gateway`，读回后用 `Validate()` 做本地检查，再用 `gateway.RefreshPackage(ctx)` 检查独立的包更新。`gateway.Probe(ctx)` 和登录都会核对实时资源指纹，变化时重新解析版本。探测只做握手，不登录。
+- 登录后用 `client.Gateway()` 更新公开缓存，用 `client.Version()` 查看实际版本。目录中的版本只表示[协议核对基准](docs/protocol.md)，新版不会继承旧版的实测标签。
 - `LoginWithOptions(ctx, cred, majsoul.LoginOptions{Gateway: &gateway, BeforeLogin: check})` 每次都先查询维护和线路状态。`check` 的类型为 `func() error`，握手成功后执行一次。它返回错误时，SDK 立即断开，不发送登录请求。可用于在定时任务提交登录前复查开关与时间。
 - 线路查询返回 HTTP 404 或 410 时可用 `errors.Is(err, majsoul.ErrRouteRetired)` 识别。此时尚未提交登录。登录被服务器拒绝会返回 `*majsoul.RPCError`，SDK 不会重试。
 - 如需保存登录摘要，显式调用 `cred.ExportLoginRecord()`，用完清空返回的字节。该记录包含邮箱和等同密码的摘要，须由应用负责私密存储。读回后用 `majsoul.ParseLoginRecord(record)` 还原，禁止输出记录。
-- `DXTBundleHash(ctx)` 返回公开资源指纹。使用本地商品表的应用应先比对已核对价格和库存的版本，指纹不一致时停止购买。`SameGameDay(a, b)` 用于判断任务、奖励等跨游戏日的缓存失效。
+- `DXTBundleHash(ctx)` 返回整套资源指纹。`DXTShopHash(ctx)` 单独计算杂货屋商品表的 SHA-256。应用应在购买前与已核对的商品表比对，并查询账户实际库存。`SameGameDay(a, b)` 可判断缓存是否跨游戏日。
+- 在预留预算等本地操作前调用 `client.CheckWriteVersion(ctx)` 复查当前连接。资源已切换时该连接关闭。对新资源，`Actions` 会先核对相关协议声明，有变化时返回 `ErrWriteVersion`。这些检查不会代替具体操作的授权。
 
 ### 写入授权
 
@@ -163,7 +165,7 @@ if err != nil {
 ## 读取和错误处理
 
 - 多个 goroutine 可以共享同一个客户端，WebSocket 按顺序发送请求。等待期间取消只影响当前调用。发出后取消、回执错序、账号身份不符或异地登录会终止连接。SDK 不会自动重连、重登或重发。单次交换最多等 15 秒，可通过 `context` 缩短期限。
-- `InitialProfile()` 返回登录快照。`Profile(ctx)` 读取最新资料。`BalanceChanges()` 合并铜币更新通知，应用可据此清理缓存。SDK 不在后台轮询。
+- `InitialProfile()` 返回固定的登录快照。`Profile(ctx)` 查询本人资料，铜币取自本连接的登录回执、明确返回的 `gold` 或铜币变动通知中的最新值。资料缺少 `gold` 时保留该值，明确返回 0 时清零。`BalanceChanges()` 合并提醒，余额仍逐次更新。SDK 不在后台轮询。
 - `Records` 一次最多请求 30 局。按 `len(page.Results) + page.Excluded` 推进游标，零条时停止。常用接口只保留本人的结算和好友、邮件摘要。生成的底层接口会返回更多详情，可能含私人信息，请勿记录完整回执。
 - `MonthTicket(ctx)` 和 `ServerTime(ctx)` 各请求一次。将服务器时间传给 `ticket.ActiveAt(now)` 和 `ticket.ClaimedOn(now)` 判断有效期和领取状态。游戏日按北京时间 05:00 切换。
 - 使用 `errors.As(err, &rpc)` 提取 `var rpc *majsoul.RPCError` 的方法名和错误码。用 `errors.Is` 判断 `ErrSignedOut`、`ErrDisconnected`、`ErrActionDenied` 等错误。`Done()` 在会话结束时关闭，`Err()` 给出终止原因。

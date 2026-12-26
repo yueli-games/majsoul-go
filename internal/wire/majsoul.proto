@@ -94,7 +94,8 @@ message GameConnectInfo {}
 message Account {
   uint32 account_id = 1;
   string nickname = 2;
-  uint32 gold = 11;
+  // A profile response can omit the wallet. Preserve an explicit zero.
+  optional uint32 gold = 11;
   uint32 avatar_id = 13;
   AccountLevel level = 21;
   AccountLevel level3 = 22;

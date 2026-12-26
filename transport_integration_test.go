@@ -90,6 +90,7 @@ func localConnector(t *testing.T, handler http.Handler) connector {
 		}
 	})
 	d := official()
+	d.bundles = &bundleCache{}
 	tr := &http.Transport{DialContext: listener.dial, TLSClientConfig: clientTLS}
 	t.Cleanup(tr.CloseIdleConnections)
 	d.http.Transport = tr

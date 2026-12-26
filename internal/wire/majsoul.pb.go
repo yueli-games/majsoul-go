@@ -933,16 +933,17 @@ func (*GameConnectInfo) Descriptor() ([]byte, []int) {
 }
 
 type Account struct {
-	state                 protoimpl.MessageState `protogen:"open.v1"`
-	AccountId             uint32                 `protobuf:"varint,1,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
-	Nickname              string                 `protobuf:"bytes,2,opt,name=nickname,proto3" json:"nickname,omitempty"`
-	Gold                  uint32                 `protobuf:"varint,11,opt,name=gold,proto3" json:"gold,omitempty"`
-	AvatarId              uint32                 `protobuf:"varint,13,opt,name=avatar_id,json=avatarId,proto3" json:"avatar_id,omitempty"`
-	Level                 *AccountLevel          `protobuf:"bytes,21,opt,name=level,proto3" json:"level,omitempty"`
-	Level3                *AccountLevel          `protobuf:"bytes,22,opt,name=level3,proto3" json:"level3,omitempty"`
-	AvatarFrame           uint32                 `protobuf:"varint,23,opt,name=avatar_frame,json=avatarFrame,proto3" json:"avatar_frame,omitempty"`
-	RankDisplayPreference uint32                 `protobuf:"varint,37,opt,name=rank_display_preference,json=rankDisplayPreference,proto3" json:"rank_display_preference,omitempty"`
-	Faith                 int32                  `protobuf:"varint,38,opt,name=faith,proto3" json:"faith,omitempty"`
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	AccountId uint32                 `protobuf:"varint,1,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	Nickname  string                 `protobuf:"bytes,2,opt,name=nickname,proto3" json:"nickname,omitempty"`
+	// A profile response can omit the wallet. Preserve an explicit zero.
+	Gold                  *uint32       `protobuf:"varint,11,opt,name=gold,proto3,oneof" json:"gold,omitempty"`
+	AvatarId              uint32        `protobuf:"varint,13,opt,name=avatar_id,json=avatarId,proto3" json:"avatar_id,omitempty"`
+	Level                 *AccountLevel `protobuf:"bytes,21,opt,name=level,proto3" json:"level,omitempty"`
+	Level3                *AccountLevel `protobuf:"bytes,22,opt,name=level3,proto3" json:"level3,omitempty"`
+	AvatarFrame           uint32        `protobuf:"varint,23,opt,name=avatar_frame,json=avatarFrame,proto3" json:"avatar_frame,omitempty"`
+	RankDisplayPreference uint32        `protobuf:"varint,37,opt,name=rank_display_preference,json=rankDisplayPreference,proto3" json:"rank_display_preference,omitempty"`
+	Faith                 int32         `protobuf:"varint,38,opt,name=faith,proto3" json:"faith,omitempty"`
 	unknownFields         protoimpl.UnknownFields
 	sizeCache             protoimpl.SizeCache
 }
@@ -992,8 +993,8 @@ func (x *Account) GetNickname() string {
 }
 
 func (x *Account) GetGold() uint32 {
-	if x != nil {
-		return x.Gold
+	if x != nil && x.Gold != nil {
+		return *x.Gold
 	}
 	return 0
 }
@@ -4106,18 +4107,19 @@ const file_majsoul_proto_rawDesc = "" +
 	"account_id\x18\x02 \x01(\rR\taccountId\x12%\n" +
 	"\aaccount\x18\x03 \x01(\v2\v.lq.AccountR\aaccount\x120\n" +
 	"\tgame_info\x18\x04 \x01(\v2\x13.lq.GameConnectInfoR\bgameInfo\"\x11\n" +
-	"\x0fGameConnectInfo\"\xb8\x02\n" +
+	"\x0fGameConnectInfo\"\xc6\x02\n" +
 	"\aAccount\x12\x1d\n" +
 	"\n" +
 	"account_id\x18\x01 \x01(\rR\taccountId\x12\x1a\n" +
-	"\bnickname\x18\x02 \x01(\tR\bnickname\x12\x12\n" +
-	"\x04gold\x18\v \x01(\rR\x04gold\x12\x1b\n" +
+	"\bnickname\x18\x02 \x01(\tR\bnickname\x12\x17\n" +
+	"\x04gold\x18\v \x01(\rH\x00R\x04gold\x88\x01\x01\x12\x1b\n" +
 	"\tavatar_id\x18\r \x01(\rR\bavatarId\x12&\n" +
 	"\x05level\x18\x15 \x01(\v2\x10.lq.AccountLevelR\x05level\x12(\n" +
 	"\x06level3\x18\x16 \x01(\v2\x10.lq.AccountLevelR\x06level3\x12!\n" +
 	"\favatar_frame\x18\x17 \x01(\rR\vavatarFrame\x126\n" +
 	"\x17rank_display_preference\x18% \x01(\rR\x15rankDisplayPreference\x12\x14\n" +
-	"\x05faith\x18& \x01(\x05R\x05faith\"4\n" +
+	"\x05faith\x18& \x01(\x05R\x05faithB\a\n" +
+	"\x05_gold\"4\n" +
 	"\fAccountLevel\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\rR\x02id\x12\x14\n" +
 	"\x05score\x18\x02 \x01(\rR\x05score\"/\n" +
@@ -4503,6 +4505,7 @@ func file_majsoul_proto_init() {
 	if File_majsoul_proto != nil {
 		return
 	}
+	file_majsoul_proto_msgTypes[17].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

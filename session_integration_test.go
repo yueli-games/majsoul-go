@@ -312,7 +312,7 @@ func TestPublicGatewayAndLoginBoundary(t *testing.T) {
 	if err != nil || cfg.Validate() != nil || cfg.Web != "1.2.3.w" || cfg.Package != catalog.PackageVersion || len(g.calls()) != 0 {
 		t.Fatal("invalid public configuration", err)
 	}
-	if h, err := g.connector.dxtBundleHash(ctx); err != nil || h != "abababababababababababababababababababab" {
+	if h, err := g.connector.dxtBundleHash(ctx); err != nil || h != reviewedDXT {
 		t.Fatal("bundle check", err)
 	}
 	bad := simulate(t, "bad-hash", nil)

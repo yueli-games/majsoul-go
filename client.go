@@ -2,6 +2,7 @@ package majsoul
 
 import (
 	"context"
+	"errors"
 
 	"github.com/yueli-games/majsoul-go/catalog"
 	"github.com/yueli-games/majsoul-go/internal/wire"
@@ -61,6 +62,10 @@ func (d connector) login(ctx context.Context, credentials Credentials, opts Logi
 	req := credentials.request(v)
 	defer req.Reset()
 	if err := s.call(ctx, catalog.Login, req, &reply, catalog.AccessSession); err != nil {
+		var rpc *RPCError
+		if errors.As(err, &rpc) && rpc.Method == catalog.Login && rpc.Code == 151 {
+			d.bundles.forget(s.gateway.BundleHash)
+		}
 		s.stop(ErrClosed)
 		return nil, err
 	}
@@ -91,11 +96,16 @@ func (c *Client) Done() <-chan struct{} { return c.s.done }
 func (c *Client) Err() error { return c.s.err() }
 
 // BalanceChanges signals that the server pushed a copper update. Signals are
-// coalesced. Call [Client.Profile] to refresh. The channel closes on shutdown.
+// coalesced, but the most recent value is retained for [Client.Profile].
+// The channel closes on shutdown.
 func (c *Client) BalanceChanges() <-chan struct{} { return c.s.balance }
 
 // Version returns the public version information checked before login.
 func (c *Client) Version() Version { return c.version }
+
+// Gateway returns the public configuration actually used, including any
+// refresh made before login. It contains no credentials or private route.
+func (c *Client) Gateway() Gateway { return c.s.gateway }
 
 // InitialProfile returns a copy of the login snapshot without making a request.
 func (c *Client) InitialProfile() Profile { return c.initial }
@@ -126,11 +136,13 @@ type Profile struct {
 
 func profile(id uint32, a *wire.Account) Profile {
 	return Profile{AccountID: id, Nickname: a.Nickname, AvatarID: a.AvatarId, AvatarFrame: a.AvatarFrame,
-		Copper: a.Gold, Faith: a.Faith, RankDisplayPreference: a.RankDisplayPreference,
+		Copper: a.GetGold(), Faith: a.Faith, RankDisplayPreference: a.RankDisplayPreference,
 		FourPlayer: level(a.Level), ThreePlayer: level(a.Level3)}
 }
 
 // Profile fetches Lobby.fetchAccountInfo for the authenticated account.
+// Copper is the latest balance reported on this connection, including login
+// and account updates. A profile without gold does not reset the balance.
 // An identity mismatch terminates the connection.
 func (c *Client) Profile(ctx context.Context) (Profile, error) {
 	id := c.initial.AccountID

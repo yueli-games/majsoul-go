@@ -26,6 +26,7 @@ type fakeGateway struct {
 	connector connector
 	mu        sync.Mutex
 	methods   []string
+	public    map[string]int
 }
 
 type request struct {
@@ -120,7 +121,7 @@ func (g *fakeGateway) serveSocket(ws *websocket.Conn, script func(*request) bool
 				g.t.Error("unexpected login fields")
 				return
 			}
-			req.reply(&wire.ResLogin{AccountId: 42, Account: &wire.Account{AccountId: 42, Gold: 120, Nickname: "fixture"}})
+			req.reply(&wire.ResLogin{AccountId: 42, Account: &wire.Account{AccountId: 42, Gold: proto.Uint32(120), Nickname: "fixture"}})
 		default:
 			g.t.Errorf("unexpected RPC %s", req.method)
 			return
@@ -130,15 +131,38 @@ func (g *fakeGateway) serveSocket(ws *websocket.Conn, script func(*request) bool
 
 func simulate(t *testing.T, scenario string, script func(*request) bool) *fakeGateway {
 	t.Helper()
-	g := &fakeGateway{t: t}
+	g := &fakeGateway{t: t, public: make(map[string]int)}
+	pkg, resource, hash := catalog.PackageVersion, catalog.ResourceVersion, reviewedDXT
+	if scenario == "package-only" {
+		pkg = "4.0.65"
+	}
+	if scenario == "upgrade" || scenario == "goods-change" {
+		pkg, resource, hash = "4.0.65", "0.16.877", strings.Repeat("ab", 20)
+		if scenario == "goods-change" {
+			hash = strings.Repeat("dc", 20)
+		}
+	}
+	bundles := fixtureBundles(scenario, resource)
 	g.connector = localConnector(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		g.mu.Lock()
+		g.public[r.URL.Path]++
+		n := g.public[r.URL.Path]
+		g.mu.Unlock()
+		if data, ok := bundles[r.URL.Path]; ok {
+			w.Write(data)
+			return
+		}
 		switch r.URL.Path {
 		case "/assetbundles/DXT/bundle_hash.txt":
 			if scenario == "bad-hash" {
 				fmt.Fprint(w, strings.Repeat("z", 40))
 				return
 			}
-			fmt.Fprintln(w, strings.Repeat("ab", 20))
+			if scenario == "rolling" && n > 1 {
+				fmt.Fprintln(w, strings.Repeat("cc", 20))
+				return
+			}
+			fmt.Fprintln(w, hash)
 		case "/1/index.html":
 			if scenario == "redirect" {
 				http.Redirect(w, r, "/forbidden", 302)
@@ -148,7 +172,7 @@ func simulate(t *testing.T, scenario string, script func(*request) bool) *fakeGa
 				fmt.Fprint(w, `productVersion: "0.0.1"`)
 				return
 			}
-			fmt.Fprintf(w, `productVersion: "%s"`, catalog.PackageVersion)
+			fmt.Fprintf(w, `productVersion: "%s"`, pkg)
 		case "/1/version.json":
 			fmt.Fprint(w, `{"version":"1.2.3.w"}`)
 		case "/1/resversion1.2.3.w.json":

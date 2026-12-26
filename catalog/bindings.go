@@ -1,9 +1,10 @@
 package catalog
 
-// PackageVersion and ResourceVersion identify the target WebGL build.
+// PackageVersion and ResourceVersion identify the reviewed schema and
+// evidence baseline. Client.Version reports the runtime WebGL build.
 const (
 	PackageVersion  = "4.0.52"
-	ResourceVersion = "0.16.304"
+	ResourceVersion = "0.16.306"
 )
 
 // Access indicates what an implemented method is allowed to do.
@@ -37,8 +38,18 @@ type observation struct {
 // Each build needs its own real observations. Keep older observations
 // for History, never carry a success or rejection into a later release.
 var evidence = map[build]map[string]observation{
+	{"4.0.52", "0.16.306"}: {
+		Login:             {"2026-12-26", 0},
+		RequestConnection: {"2026-12-26", 0},
+	},
 	{"4.0.52", "0.16.304"}: {
-		RequestConnection: {"2026-12-16", 0},
+		FetchAccountInfo:     {"2026-12-16", 0},
+		FetchBagInfo:         {"2026-12-16", 0},
+		FetchGamingInfo:      {"2026-12-16", 0},
+		FetchMonthTicketInfo: {"2026-12-16", 0},
+		FetchReviveCoinInfo:  {"2026-12-16", 0},
+		Login:                {"2026-12-16", 0},
+		RequestConnection:    {"2026-12-16", 0},
 	},
 	{"4.0.52", "0.16.303"}: {
 		FetchAccountSettings:  {"2026-12-16", 0},

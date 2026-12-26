@@ -22,7 +22,7 @@ const origin = "https://game.maj-soul.com"
 
 var (
 	webVersion     = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+\.w$`)
-	productVersion = regexp.MustCompile(`\bproductVersion\s*:\s*["']` + regexp.QuoteMeta(catalog.PackageVersion) + `["']`)
+	productVersion = regexp.MustCompile(`\bproductVersion\s*:\s*["']([0-9.]+)["']`)
 	officialHost   = regexp.MustCompile(`^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*maj-soul\.com$`)
 )
 
@@ -42,12 +42,14 @@ type route struct {
 }
 
 type connector struct {
-	http *http.Client
-	ws   websocket.Dialer
+	http    *http.Client
+	ws      websocket.Dialer
+	bundles *bundleCache
 }
 
 func official() connector {
 	return connector{
+		bundles: &officialBundles,
 		http: &http.Client{
 			Timeout:       60 * time.Second,
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
@@ -112,23 +114,34 @@ func (s httpStatus) Unwrap() error { return ErrGateway }
 // Gateway is the public routing configuration for a client package.
 // Applications may cache this value. It contains no live route or account data.
 type Gateway struct {
-	Web     string
-	URL     string
-	Package string
+	Web        string
+	URL        string
+	Package    string
+	Resource   string
+	BundleHash string
 }
 
-// Validate checks a cached configuration locally. A different client package
-// requires fresh discovery. Both Probe and Login recheck it before use.
+// Validate checks public metadata locally. Probe and Login always check the
+// current DXT fingerprint before using the associated login version.
 func (g Gateway) Validate() error {
 	_, err := g.endpoint()
 	return err
 }
 
 func (g Gateway) endpoint() (*url.URL, error) {
-	if g.Package != catalog.PackageVersion || !webVersion.MatchString(g.Web) {
+	if !supportedPackage(g.Package) || !webVersion.MatchString(g.Web) {
 		return nil, ErrVersion
 	}
+	if g.BundleHash != "" || g.Resource != "" {
+		if _, e := hex.DecodeString(g.BundleHash); e != nil || len(g.BundleHash) != 40 || !numericVersion.MatchString(g.Resource) {
+			return nil, ErrVersion
+		}
+	}
 	return endpoint(g.URL, "https")
+}
+
+func supportedPackage(v string) bool {
+	return numericVersion.MatchString(v) && strings.HasPrefix(v, strings.SplitN(catalog.PackageVersion, ".", 2)[0]+".")
 }
 
 // DiscoverGateway downloads the public configuration without opening a
@@ -138,15 +151,60 @@ func DiscoverGateway(ctx context.Context) (Gateway, error) {
 }
 
 func (d connector) discover(ctx context.Context) (Gateway, error) {
-	const base = origin + "/1/"
-	page, err := d.get(ctx, base+"index.html", 2<<20)
+	hash, err := d.dxtBundleHash(ctx)
 	if err != nil {
-		return Gateway{}, fmt.Errorf("client version: %w", err)
+		return Gateway{}, err
 	}
-	if !productVersion.Match(page) {
-		return Gateway{}, ErrVersion
-	}
+	return d.discoverBuild(ctx, hash)
+}
 
+// RefreshPackage rechecks a persisted gateway against the public client page.
+// The client package can change even if no DXT assets have been updated.
+// Login and Probe independently check the live DXT fingerprint.
+func (g Gateway) RefreshPackage(ctx context.Context) (Gateway, error) {
+	return official().refreshPackage(ctx, g)
+}
+
+func (d connector) refreshPackage(ctx context.Context, g Gateway) (Gateway, error) {
+	if err := g.Validate(); err != nil {
+		return Gateway{}, err
+	}
+	pkg, err := d.product(ctx)
+	if err != nil {
+		return Gateway{}, err
+	}
+	if pkg == g.Package {
+		return g, nil
+	}
+	hash, err := d.dxtBundleHash(ctx)
+	if err != nil {
+		return Gateway{}, err
+	}
+	return d.configuration(ctx, hash, pkg)
+}
+
+func (d connector) product(ctx context.Context) (string, error) {
+	page, err := d.get(ctx, origin+"/1/index.html", 2<<20)
+	if err != nil {
+		return "", fmt.Errorf("client version: %w", err)
+	}
+	versions := productVersion.FindAllSubmatch(page, 2)
+	if len(versions) != 1 || !supportedPackage(string(versions[0][1])) {
+		return "", ErrVersion
+	}
+	return string(versions[0][1]), nil
+}
+
+func (d connector) discoverBuild(ctx context.Context, hash string) (Gateway, error) {
+	pkg, err := d.product(ctx)
+	if err != nil {
+		return Gateway{}, err
+	}
+	return d.configuration(ctx, hash, pkg)
+}
+
+func (d connector) configuration(ctx context.Context, hash, pkg string) (Gateway, error) {
+	const base = origin + "/1/"
 	var version struct{ Version string }
 	if err := d.getJSON(ctx, base+"version.json", 16<<10, &version); err != nil {
 		return Gateway{}, fmt.Errorf("web version: %w", err)
@@ -180,10 +238,15 @@ func (d connector) discover(ctx context.Context) (Gateway, error) {
 		if group.Name != "player" || len(group.Gateways) == 0 {
 			continue
 		}
-		cfg := Gateway{Web: version.Version, URL: group.Gateways[0].URL, Package: catalog.PackageVersion}
+		cfg := Gateway{Web: version.Version, URL: group.Gateways[0].URL, Package: pkg}
 		if err := cfg.Validate(); err != nil {
 			return Gateway{}, err
 		}
+		build, err := d.release(ctx, hash)
+		if err != nil {
+			return Gateway{}, err
+		}
+		cfg.BundleHash, cfg.Resource = hash, build.version
 		return cfg, nil
 	}
 	return Gateway{}, ErrGateway
@@ -230,12 +293,28 @@ func (d connector) open(ctx context.Context, cached *Gateway) (*session, Version
 		}
 	} else {
 		cfg = *cached
+		if err := cfg.Validate(); err != nil {
+			return nil, Version{}, err
+		}
+		hash, err := d.dxtBundleHash(ctx)
+		if err != nil {
+			return nil, Version{}, err
+		}
+		if hash != cfg.BundleHash {
+			cfg, err = d.discoverBuild(ctx, hash)
+			if err != nil {
+				return nil, Version{}, err
+			}
+		}
+	}
+	if cfg.BundleHash == reviewedDXT && cfg.Resource != catalog.ResourceVersion {
+		return nil, Version{}, ErrVersion
 	}
 	r, err := d.route(ctx, cfg)
 	if err != nil {
 		return nil, Version{}, err
 	}
-	v := Version{Web: cfg.Web, Package: cfg.Package, Resource: catalog.ResourceVersion}
+	v := Version{Web: cfg.Web, Package: cfg.Package, Resource: cfg.Resource}
 	g, err := endpoint("wss://"+r.Domain, "wss")
 	if err != nil || g.Host != r.Domain || g.Path != "" {
 		return nil, Version{}, ErrGateway
@@ -252,6 +331,8 @@ func (d connector) open(ctx context.Context, cached *Gateway) (*session, Version
 		return nil, Version{}, fmt.Errorf("websocket: %w", ErrGateway)
 	}
 	s := start(ws)
+	s.gateway = cfg
+	s.source = d
 	req := &wire.ReqRequestConnection{Type: 1, RouteId: r.ID, Timestamp: uint64(time.Now().UnixMilli()), Platform: "Web"}
 	var out wire.ResRequestConnection
 	if err := s.call(ctx, catalog.RequestConnection, req, &out, catalog.AccessSession); err != nil {
@@ -287,8 +368,8 @@ func (d connector) probe(ctx context.Context, cached *Gateway) (Version, error) 
 }
 
 // DXTBundleHash returns the public WebGL DXT resource fingerprint.
-// Compare it to the fingerprint of a reviewed catalog before using local
-// prices or purchase limits. This request never opens an account session.
+// For local prices and limits, use DXTShopHash to check the goods table.
+// This request never opens an account session.
 func DXTBundleHash(ctx context.Context) (string, error) {
 	return official().dxtBundleHash(ctx)
 }

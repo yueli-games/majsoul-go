@@ -7,9 +7,11 @@ import (
 
 // Sentinel errors are suitable for errors.Is. Operations may wrap them.
 var (
-	ErrCredentials = errors.New("majsoul: invalid credentials format")
-	ErrVersion     = errors.New("majsoul: unsupported client version")
-	ErrGateway     = errors.New("majsoul: invalid or unavailable gateway")
+	ErrCredentials  = errors.New("majsoul: invalid credentials format")
+	ErrVersion      = errors.New("majsoul: unsupported client version")
+	ErrWriteVersion = errors.New("majsoul: unreviewed write protocol")
+	ErrShop         = errors.New("majsoul: unverified shop table")
+	ErrGateway      = errors.New("majsoul: invalid or unavailable gateway")
 	// ErrRouteRetired means the route lookup returned HTTP 404 or 410
 	// before any handshake or login. It also matches ErrGateway.
 	ErrRouteRetired = fmt.Errorf("%w: route endpoint retired", ErrGateway)

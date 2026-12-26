@@ -63,7 +63,7 @@ func syntheticQueries(r *request) bool {
 		event := &wire.NotifyAccountUpdate{Update: &wire.AccountUpdate{Numerical: []*wire.AccountUpdate_NumericalUpdate{{Id: 100002, Final: 1234}}}}
 		r.push("NotifyAccountUpdate", event)
 		r.push("NotifyAccountUpdate", event)
-		r.reply(&wire.ResAccountInfo{Account: &wire.Account{AccountId: 42, Gold: 121, AvatarId: 5, Level: &wire.AccountLevel{Id: 10301, Score: 22}, Faith: 15, RankDisplayPreference: 2}})
+		r.reply(&wire.ResAccountInfo{Account: &wire.Account{AccountId: 42, Gold: proto.Uint32(121), AvatarId: 5, Level: &wire.AccountLevel{Id: 10301, Score: 22}, Faith: 15, RankDisplayPreference: 2}})
 	case catalog.FetchAccountStatisticInfo:
 		data := &wire.AccountDetailStatisticV2_RankStatistic_RankData{
 			AllLevelStatistic: &wire.AccountDetailStatistic{GameMode: []*wire.AccountStatisticByGameMode{{
@@ -122,6 +122,77 @@ func syntheticQueries(r *request) bool {
 		return false
 	}
 	return true
+}
+
+func TestProfileKeepsSessionCopper(t *testing.T) {
+	type change = wire.AccountUpdate_NumericalUpdate
+	steps := []struct {
+		changes []*change
+		gold    *uint32
+		want    uint32
+	}{
+		{want: 44000}, // fetchAccountInfo omitted gold
+		{changes: []*change{{Id: copperID, Final: 29000}}, want: 29000},
+		{changes: []*change{{Id: copperID, Final: 14000}, {Id: 100001, Final: 9}}, want: 14000},
+		{changes: []*change{{Id: 100001, Final: 10}}, want: 14000},
+		{changes: []*change{{Id: copperID, Final: 32000}}, want: 32000},
+		{gold: proto.Uint32(0), want: 0}, // explicit zero is authoritative
+		{gold: proto.Uint32(30000), want: 30000},
+		{want: 30000},
+		{changes: []*change{{Id: copperID, Final: 15000}, {Id: copperID, Final: 0}}, want: 0},
+	}
+	n := 0
+	g := simulate(t, "", func(r *request) bool {
+		switch r.method {
+		case catalog.Login:
+			r.reply(&wire.ResLogin{AccountId: 42, Account: &wire.Account{AccountId: 42, Gold: proto.Uint32(44000)}})
+		case catalog.FetchAccountInfo:
+			if n >= len(steps) {
+				return false
+			}
+			step := steps[n]
+			n++
+			if len(step.changes) != 0 {
+				r.push("NotifyAccountUpdate", &wire.NotifyAccountUpdate{Update: &wire.AccountUpdate{Numerical: step.changes}})
+			}
+			r.reply(&wire.ResAccountInfo{Account: &wire.Account{AccountId: 42, Gold: step.gold, Faith: int32(n)}})
+		default:
+			return false
+		}
+		return true
+	})
+	c := g.login(t)
+	// Leave the change signal unread throughout. Coalescing it must not drop values.
+	for i, step := range steps {
+		p, err := c.Profile(t.Context())
+		if err != nil || p.Copper != step.want || p.Faith != int32(i+1) {
+			t.Fatalf("profile %d: copper %d, want %d, faith %d, err %v", i, p.Copper, step.want, p.Faith, err)
+		}
+	}
+	if c.InitialProfile().Copper != 44000 || len(g.calls()) != len(steps)+2 {
+		t.Fatal("login snapshot changed or extra RPC sent")
+	}
+}
+
+func TestLaterCopperPushSupersedesPendingReply(t *testing.T) {
+	call := &pendingCall{id: 1, result: make(chan []byte, 1)}
+	s := &session{balance: make(chan struct{}, 1), active: call}
+	if err := s.deliver(1, &wire.Wrapper{}); err != nil {
+		t.Fatal(err)
+	}
+	// The reader sees a newer balance before the caller has decoded its reply.
+	data, err := proto.Marshal(&wire.NotifyAccountUpdate{Update: &wire.AccountUpdate{
+		Numerical: []*wire.AccountUpdate_NumericalUpdate{{Id: copperID, Final: 14000}},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.notify(&wire.Wrapper{Name: ".lq.NotifyAccountUpdate", Data: data}); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.accountCopper(call.copperSeq, proto.Uint32(29000)); got != 14000 {
+		t.Fatalf("stale reply overwrote push: %d", got)
+	}
 }
 
 func TestAllBindingsAndPublicCatalog(t *testing.T) {

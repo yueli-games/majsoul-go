@@ -8,7 +8,7 @@
 | [lifecycle.go](../lifecycle.go) | 显式登录确认、心跳和登出，不定时发包 |
 | [services.go](../services.go) | 绑定查询及写入服务，写入授权只对本次返回的操作对象有效 |
 | [lobby](../lobby) | 每个业务模块一个生成文件，按 Queries、Actions 分开方法集 |
-| [lq](../lq/messages.proto) | 生成服务用到的请求、响应与传递依赖，共 1,001 个消息、3,311 个字段 |
+| [lq](../lq/messages.proto) | 生成服务用到的请求、响应与传递依赖，共 1,001 个消息、3,313 个字段 |
 | [lq/info.go](../lq/info.go) | 读取综合回执中各分项的存在状态和错误码 |
 | [internal/wire](../internal/wire/majsoul.proto) | 握手、登录、心跳、登出、通知和常用查询的最小字段集，共 71 个消息、183 个字段 |
 | [catalog](../catalog/catalog.go) | 可调用状态、业务模块、中文用途、读写权限和真实验证证据 |
@@ -26,15 +26,23 @@
 
 对外接口遵循 Go 的 [context 参数约定](https://go.dev/wiki/CodeReviewComments#contexts)。使用独立的 `catalog.Status` 字符串类型及常量描述验证状态。Go 的 [`Deprecated:` 文档段落](https://go.dev/doc/comment#deprecation)会使工具把导出标识符标记为已弃用，留给确实需要停止使用的已发布 API。仅在旧快照出现的签名不生成可调用方法。
 
+## 运行时版本识别
+
+从官方网页读取同一主版本的 `productVersion`。网页路由使用 `/1/version.json` 的 `.w` 版本，登录则使用 DXT 清单中 `MyAssets/docs_version/version.json` 的 WebGL 资源版本。解析前后核对指纹，限制文件名、大小、解压输出和索引。版本缺失、格式变化或发布中途切换时返回错误，不猜版本，也不重发登录。
+
+缓存的公开配置不能授权写入。对新的 DXT 指纹，第一次写入前按 `resources.go` 中的顺序核对 8 份声明。对每份原始数据先写入小端 32 位长度，再写入内容，计算整体 SHA-256。任一文件缺失或内容不同都会暂停写入，直至复核。杂货屋另算 `zhp_goods.lua` 内容的 SHA-256，供应用检查。整个过程不执行下载的脚本。协议和商品表的比对结果只缓存在进程内。
+
+更新审核基准时先复核对应协议和商品表的差异，再同步 `reviewedDXT`、`reviewedProtocol` 和应用内的商品表摘要。运行时识别到新版本不会修改生成代码或实测记录。
+
 ## 可复现的输入
 
-当前目标是 2026-12-16 的[官方 WebGL 客户端](https://game.maj-soul.com/1/index.html) `4.0.52`，配套资源 `0.16.304`。当日 [ASTC 资源清单](https://game.maj-soul.com/assetbundles/ASTC/bundle_hash.txt)的指纹为 `0960fd3a4c1c7525bbf31a41c1ff76545b872b6c`，[DXT 资源清单](https://game.maj-soul.com/assetbundles/DXT/bundle_hash.txt)的指纹为 `1c01a20b59d7a8585ccbf0455ed344804c80dd19`。两个资源配置的 11 组协议声明和杂货屋表逐字节一致。根据 `0.16.304` 重新生成的消息定义与服务签名和 `0.16.303` 的文件散列完全相同。用[开源协议解析器](https://github.com/4n3u/MajsoulData/blob/95c6efe53511baea8d2dbabcc2a7781759c7f45e/src/protocol.py)的格式整理出新协议。SDK 内不保存客户端代码或游戏素材。
+当前目标为国际中文服 [WebGL 客户端](https://game.maj-soul.com/1/index.html) `4.0.52` 和[资源版本](https://github.com/4n3u/MajsoulData/blob/6fd3db7c667eed336aa8572f29d4ce6e3c43b37c/data/client/docs_version/version.json) `0.16.306`。2026-12-26 核对的 [ASTC 指纹](https://game.maj-soul.com/assetbundles/ASTC/bundle_hash.txt)为 `5282a112b86f273fcdd494898bc74ee40344838d`，[DXT 指纹](https://game.maj-soul.com/assetbundles/DXT/bundle_hash.txt)为 `32f82016b60670b09a3235b659b09626d396858b`。两套公开清单指向相同的 WebGL 版本文件，分别比对了 `ProtoDeclare.lua` 和 `zhp_goods.lua` 的数据，两项在两个平台上逐字节一致。
 
-以 [4.0.51 的固定公开快照](https://github.com/4n3u/MajsoulData/tree/95c6efe53511baea8d2dbabcc2a7781759c7f45e/data/protocol)和[本次审查的声明差异](../internal/spec/webgl-4.0.52.patch)复原目标版本。补丁只在准备生成输入时使用，运行时只支持上面的目标版本。历史对照采用[网页公开的 liqi.json](https://game.maj-soul.com/1/v0.11.243.w/res/proto/liqi.json)。生成器对最终文件做 SHA-256 校验。日常编译和测试不下载协议文件。
+生成输入来自[匹配 ASTC 指纹的固定快照](https://github.com/4n3u/MajsoulData/tree/6fd3db7c667eed336aa8572f29d4ce6e3c43b37c/data/protocol)。历史对照仍采用[网页公开的 liqi.json](https://game.maj-soul.com/1/v0.11.243.w/res/proto/liqi.json)。生成器对输入做 SHA-256 校验。日常编译和测试不下载协议文件。
 
 | 文件 | SHA-256 |
 | --- | --- |
-| `schema.json` | `d8bb735355449c1afc6dbf4a0db687ff3b03d9be4eab12f6eb3ed0b9c1d9a7a4` |
+| `schema.json` | `d35924399baaa3337457f2dddc715474166ed961321af7db1eb9bce72f47bdf1` |
 | `services.json` | `0b084c56e717f200f31766d7b770465ee753705ec91225452f208926cf66928a` |
 | `liqi.json` | `f2955c3d10cf2d42bee9309f672c062540941ea0cffe1bd62e3f436c7afc404c` |
 
@@ -43,12 +51,12 @@
 ```sh
 mkdir -p .task
 src=$(mktemp -d "$PWD/.task/protocol.XXXXXXXX")
-base=https://raw.githubusercontent.com/4n3u/MajsoulData/95c6efe53511baea8d2dbabcc2a7781759c7f45e/data/protocol
+base=https://raw.githubusercontent.com/4n3u/MajsoulData
 mkdir "$src/previous"
-curl -fsS "$base/schema.json" -o "$src/previous/schema.json"
-curl -fsS "$base/services.json" -o "$src/previous/services.json"
-cp "$src/previous/schema.json" "$src/previous/services.json" "$src/"
-patch -d "$src" -p1 < internal/spec/webgl-4.0.52.patch
+for file in schema.json services.json; do
+  curl -fsS "$base/f7d800bbbad6787b231932a5b9df5f019b0d9471/data/protocol/$file" -o "$src/previous/$file"
+  curl -fsS "$base/6fd3db7c667eed336aa8572f29d4ce6e3c43b37c/data/protocol/$file" -o "$src/$file"
+done
 curl -fsS https://game.maj-soul.com/1/v0.11.243.w/res/proto/liqi.json -o "$src/liqi.json"
 
 go run ./internal/cmd/protocol \
@@ -70,7 +78,9 @@ go run ./internal/cmd/protocol diff "$src/previous" "$src"
 
 `diff` 只读两个目录中的 `schema.json` 和 `services.json`，输出带两侧散列的 JSON。它接受待审查的新输入，不能写回生成文件或变更实测标签。报告按 RPC 名、消息名和字段号比较。字段变化包括名称、类型和单值或重复标记。反向遍历消息依赖得到 `affected_existing_rpcs`，包含未被 SDK 使用的字段，供人工判断影响范围。不会比较服务端业务规则、枚举取值或字段实际出现频率。
 
-本轮增加 7 个 RPC 和 23 个消息，移除 1 个消息。19 个已有消息新增 36 个字段、移除 5 个字段，直接或间接关联 32 个已有 RPC。旧的 `ResMisc.faiths` 已移除，当前可读取 `Profile.Faith`。寻觅商店请求增加 `price`，购买回执改为折扣信息。寻觅回执改用 `chest_info`。大厅综合回执新增 `peak_season_data`、`chest_info`，共 35 个分项。
+从 `0.16.304` 到 `0.16.306`，RPC 签名不变。`RecordPlayerResult` 的字段 19 和 `ResFetchAccountInfoExtra.AccountInfoGameRecord.AccountGameResult` 的字段 14 均新增 `uint32 rank_display_preference`，影响 `fetchAccountInfoExtra`、`fetchGameRecordsDetailV2`、`fetchNextGameRecordList`。登录请求的 `client_version.resource` 与 `client_version_string` 同步使用新资源版本。
+
+此前从 `4.0.51` 升至 `4.0.52` 的[协议差异](../internal/spec/webgl-4.0.52.patch)增加 7 个 RPC 和 23 个消息，移除 1 个消息。19 个已有消息新增 36 个字段、移除 5 个字段，直接或间接关联 32 个已有 RPC。旧的 `ResMisc.faiths` 已移除，当前可读取 `Profile.Faith`。寻觅商店请求增加 `price`，购买回执改为折扣信息。寻觅回执改用 `chest_info`。大厅综合回执新增 `peak_season_data`、`chest_info`，共 35 个分项。
 
 ## 交叉核对
 

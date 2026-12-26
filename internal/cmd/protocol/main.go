@@ -19,7 +19,7 @@ import (
 
 // See docs/protocol.md for provenance and the update procedure.
 const (
-	schemaHash  = "d8bb735355449c1afc6dbf4a0db687ff3b03d9be4eab12f6eb3ed0b9c1d9a7a4"
+	schemaHash  = "d35924399baaa3337457f2dddc715474166ed961321af7db1eb9bce72f47bdf1"
 	serviceHash = "0b084c56e717f200f31766d7b770465ee753705ec91225452f208926cf66928a"
 	webHash     = "f2955c3d10cf2d42bee9309f672c062540941ea0cffe1bd62e3f436c7afc404c"
 	target      = "catalog/signatures_gen.go"
