@@ -3,9 +3,11 @@ package majsoul
 import (
 	"context"
 	"errors"
+	"strings"
 
 	"github.com/yueli-games/majsoul-go/catalog"
 	"github.com/yueli-games/majsoul-go/internal/wire"
+	"github.com/yueli-games/majsoul-go/lq"
 )
 
 // Client is one authenticated connection. Queries are read-only by default. Obtain it with [Login].
@@ -13,7 +15,7 @@ import (
 type Client struct {
 	s       *session
 	initial Profile
-	playing bool
+	game    GameState
 	version Version
 }
 
@@ -73,7 +75,8 @@ func (d connector) login(ctx context.Context, credentials Credentials, opts Logi
 		s.stop(ErrAccount)
 		return nil, ErrAccount
 	}
-	return &Client{s: s, initial: profile(reply.AccountId, reply.Account), playing: reply.GameInfo != nil, version: v}, nil
+	game := gameState(reply.GameInfo != nil, reply.GameInfo.GetGameUuid())
+	return &Client{s: s, initial: profile(reply.AccountId, reply.Account), game: game, version: v}, nil
 }
 
 // String hides account details when the client is logged.
@@ -111,7 +114,34 @@ func (c *Client) Gateway() Gateway { return c.s.gateway }
 func (c *Client) InitialProfile() Profile { return c.initial }
 
 // PlayingAtLogin reports whether a game was associated with the login response.
-func (c *Client) PlayingAtLogin() bool { return c.playing }
+func (c *Client) PlayingAtLogin() bool { return c.game != GameIdle }
+
+// GameState distinguishes a missing game object from one lacking a game ID.
+type GameState uint8
+
+const (
+	GameUncertain GameState = iota
+	GameIdle
+	GamePlaying
+)
+
+// GameAtLogin is the game state observed at authentication.
+func (c *Client) GameAtLogin() GameState { return c.game }
+
+// GameStateOf applies the login rules to a successful fetchGamingInfo reply.
+func GameStateOf(info *lq.GameConnectInfo) GameState {
+	return gameState(info != nil, info.GetGameUuid())
+}
+
+func gameState(present bool, id string) GameState {
+	if !present {
+		return GameIdle
+	}
+	if strings.TrimSpace(id) == "" {
+		return GameUncertain
+	}
+	return GamePlaying
+}
 
 // Level is the game's rank identifier and accumulated rank score.
 type Level struct {
@@ -128,15 +158,19 @@ type Profile struct {
 	AvatarID              uint32
 	AvatarFrame           uint32
 	Copper                uint32
+	CopperKnown           bool
 	Faith                 int32
 	RankDisplayPreference uint32
 	FourPlayer            Level
 	ThreePlayer           Level
+	FourPlayerPresent     bool
+	ThreePlayerPresent    bool
 }
 
 func profile(id uint32, a *wire.Account) Profile {
 	return Profile{AccountID: id, Nickname: a.Nickname, AvatarID: a.AvatarId, AvatarFrame: a.AvatarFrame,
-		Copper: a.GetGold(), Faith: a.Faith, RankDisplayPreference: a.RankDisplayPreference,
+		Copper: a.GetGold(), CopperKnown: a.Gold != nil, Faith: a.Faith, RankDisplayPreference: a.RankDisplayPreference,
+		FourPlayerPresent: a.Level != nil, ThreePlayerPresent: a.Level3 != nil,
 		FourPlayer: level(a.Level), ThreePlayer: level(a.Level3)}
 }
 

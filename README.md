@@ -166,6 +166,8 @@ if err != nil {
 
 - 多个 goroutine 可以共享同一个客户端，WebSocket 按顺序发送请求。等待期间取消只影响当前调用。发出后取消、回执错序、账号身份不符或异地登录会终止连接。SDK 不会自动重连、重登或重发。单次交换最多等 15 秒，可通过 `context` 缩短期限。
 - `InitialProfile()` 返回固定的登录快照。`Profile(ctx)` 查询本人资料，铜币取自本连接的登录回执、明确返回的 `gold` 或铜币变动通知中的最新值。资料缺少 `gold` 时保留该值，明确返回 0 时清零。`BalanceChanges()` 合并提醒，余额仍逐次更新。SDK 不在后台轮询。
+- 用 `CopperKnown` 区分缺失值和明确的零，用 `FourPlayerPresent`、`ThreePlayerPresent` 判断两种段位是否返回。`GameAtLogin()` 和 `GameStateOf(reply.GetGameInfo())` 分别解释登录和对局查询结果。仅 `GameIdle` 表示确认空闲。
+- 制定消费计划时保存 `w := client.Wallet()`，确认 `w.Known` 后再计算金额。把 `majsoul.WithExpectedWallet(ctx, w)` 传给单次写入。即使通知后金额又变回原值，只要同一连接的版本已变化，SDK 也会在发送前返回 `ErrWalletChanged`。这只能核对本机已收到的变化。已发出的请求仍要核对回执，不能自动重发。复活币领取被拒绝且错误码为 2002 时，旧余额失效，需等待明确的新余额。
 - `Records` 一次最多请求 30 局。按 `len(page.Results) + page.Excluded` 推进游标，零条时停止。常用接口只保留本人的结算和好友、邮件摘要。生成的底层接口会返回更多详情，可能含私人信息，请勿记录完整回执。
 - `MonthTicket(ctx)` 和 `ServerTime(ctx)` 各请求一次。将服务器时间传给 `ticket.ActiveAt(now)` 和 `ticket.ClaimedOn(now)` 判断有效期和领取状态。游戏日按北京时间 05:00 切换。
 - 使用 `errors.As(err, &rpc)` 提取 `var rpc *majsoul.RPCError` 的方法名和错误码。用 `errors.Is` 判断 `ErrSignedOut`、`ErrDisconnected`、`ErrActionDenied` 等错误。`Done()` 在会话结束时关闭，`Err()` 给出终止原因。

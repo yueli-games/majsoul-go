@@ -190,8 +190,8 @@ func TestLaterCopperPushSupersedesPendingReply(t *testing.T) {
 	if err := s.notify(&wire.Wrapper{Name: ".lq.NotifyAccountUpdate", Data: data}); err != nil {
 		t.Fatal(err)
 	}
-	if got := s.accountCopper(call.copperSeq, proto.Uint32(29000)); got != 14000 {
-		t.Fatalf("stale reply overwrote push: %d", got)
+	if got := s.accountCopper(call.copperSeq, proto.Uint32(29000)); got == nil || *got != 14000 {
+		t.Fatal("stale reply overwrote push or discarded its known balance")
 	}
 }
 

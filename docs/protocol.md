@@ -10,7 +10,7 @@
 | [lobby](../lobby) | 每个业务模块一个生成文件，按 Queries、Actions 分开方法集 |
 | [lq](../lq/messages.proto) | 生成服务用到的请求、响应与传递依赖，共 1,001 个消息、3,313 个字段 |
 | [lq/info.go](../lq/info.go) | 读取综合回执中各分项的存在状态和错误码 |
-| [internal/wire](../internal/wire/majsoul.proto) | 握手、登录、心跳、登出、通知和常用查询的最小字段集，共 71 个消息、183 个字段 |
+| [internal/wire](../internal/wire/majsoul.proto) | 握手、登录、心跳、登出、通知和常用查询的最小字段集，共 71 个消息、184 个字段 |
 | [catalog](../catalog/catalog.go) | 可调用状态、业务模块、中文用途、读写权限和真实验证证据 |
 | [internal/spec/modules.txt](../internal/spec/modules.txt) | 人工审查的方法清单，新签名不会自动变成可调用方法 |
 | [internal/spec/listed.txt](../internal/spec/listed.txt) | 未实现条目的中文用途和主要原因，与可调用清单互斥 |

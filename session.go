@@ -32,29 +32,30 @@ type pendingCall struct {
 	name      string
 	result    chan []byte
 	copperSeq uint64 // captured in wire order before handing off the reply
+	expected  *Wallet
 }
 
 // A single reader owns all incoming frames. The gate allows one outstanding
 // request. The mutex guards the active request, wallet and terminal error,
 // never I/O.
 type session struct {
-	gateway   Gateway
-	source    connector
-	ws        *websocket.Conn
-	gate      chan struct{}
-	done      chan struct{}
-	balance   chan struct{}
-	nextID    uint16
-	mu        sync.Mutex
-	active    *pendingCall
-	terminal  error
-	copper    uint32
-	copperSeq uint64
+	gateway  Gateway
+	source   connector
+	ws       *websocket.Conn
+	gate     chan struct{}
+	done     chan struct{}
+	balance  chan struct{}
+	nextID   uint16
+	mu       sync.Mutex
+	active   *pendingCall
+	terminal error
+	wallet   Wallet
 }
 
 func start(ws *websocket.Conn) *session {
 	ws.SetReadLimit(maxFrame)
 	s := &session{ws: ws, gate: make(chan struct{}, 1), done: make(chan struct{}), balance: make(chan struct{}, 1)}
+	s.wallet.origin = &walletOrigin{}
 	go s.read()
 	return s
 }
@@ -102,8 +103,8 @@ func (s *session) notify(msg *wire.Wrapper) error {
 		}
 		if final != nil {
 			s.mu.Lock()
-			s.copper = final.GetFinal()
-			s.copperSeq++
+			s.wallet.Copper, s.wallet.Known = final.GetFinal(), true
+			s.wallet.Revision++
 			s.mu.Unlock()
 			select {
 			case s.balance <- struct{}{}:
@@ -123,7 +124,7 @@ func (s *session) deliver(id uint16, msg *wire.Wrapper) error {
 		return ErrProtocol
 	}
 	s.active = nil
-	call.copperSeq = s.copperSeq
+	call.copperSeq = s.wallet.Revision
 	call.result <- msg.Data
 	return nil
 }
@@ -131,13 +132,28 @@ func (s *session) deliver(id uint16, msg *wire.Wrapper) error {
 // The reader can process a newer notification while the caller decodes a
 // reply. Only apply an explicit balance if no later push superseded it.
 // Login and profile RPCs run under the same request gate.
-func (s *session) accountCopper(seq uint64, gold *uint32) uint32 {
+func (s *session) accountCopper(seq uint64, gold *uint32) *uint32 {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if gold != nil && seq == s.copperSeq {
-		s.copper = *gold
+	if gold != nil && seq == s.wallet.Revision && (!s.wallet.Known || s.wallet.Copper != *gold) {
+		s.wallet.Copper, s.wallet.Known = *gold, true
+		s.wallet.Revision++
 	}
-	return s.copper
+	if !s.wallet.Known {
+		return nil
+	}
+	return proto.Uint32(s.wallet.Copper)
+}
+
+// A rejected low-balance claim contradicts the cached value. Never erase a
+// newer notification that arrived while decoding the rejection.
+func (s *session) invalidateCopper(seq uint64) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if seq == s.wallet.Revision {
+		s.wallet.Known, s.wallet.Copper = false, 0
+		s.wallet.Revision++
+	}
 }
 
 func (s *session) read() {
@@ -213,8 +229,12 @@ func (s *session) call(ctx context.Context, method string, req, out proto.Messag
 	if len(data) > maxFrame {
 		return ErrProtocol
 	}
-	s.nextID++
-	call := &pendingCall{id: s.nextID, name: ".lq." + method, result: make(chan []byte, 1)}
+	call := &pendingCall{id: s.nextID + 1, name: ".lq." + method, result: make(chan []byte, 1)}
+	if access == catalog.AccessWrite {
+		if expected, ok := ctx.Value(expectedWalletKey{}).(Wallet); ok {
+			call.expected = &expected
+		}
+	}
 	header := binary.LittleEndian.AppendUint16([]byte{frameRequest}, call.id)
 	frame, err := proto.MarshalOptions{}.MarshalAppend(header, &wire.Wrapper{Name: call.name, Data: data})
 	if err != nil {
@@ -236,6 +256,9 @@ func (s *session) call(ctx context.Context, method string, req, out proto.Messag
 		detail := msg.Get(field).Message()
 		code := detail.Get(detail.Descriptor().Fields().ByName("code")).Uint()
 		if code != 0 {
+			if method == catalog.GainReviveCoin && code == 2002 {
+				s.invalidateCopper(call.copperSeq)
+			}
 			return &RPCError{Method: method, Code: uint32(code)}
 		}
 	}
@@ -253,7 +276,7 @@ func (s *session) call(ctx context.Context, method string, req, out proto.Messag
 			s.stop(ErrAccount)
 			return ErrAccount
 		}
-		reply.Account.Gold = proto.Uint32(s.accountCopper(call.copperSeq, reply.Account.Gold))
+		reply.Account.Gold = s.accountCopper(call.copperSeq, reply.Account.Gold)
 	}
 	if login, ok := out.(*wire.ResLogin); ok && login.Account != nil {
 		// Keep the original login snapshot immutable, even if a push has
@@ -274,6 +297,12 @@ func (s *session) exchange(parent context.Context, call *pendingCall, frame []by
 		s.mu.Unlock()
 		return nil, err
 	}
+	if w := call.expected; w != nil && (!w.Known || w.origin == nil || *w != s.wallet) {
+		s.mu.Unlock()
+		return nil, ErrWalletChanged
+	}
+	// A locally refused request must not consume an on-wire request ID.
+	s.nextID = call.id
 	s.active = call
 	s.mu.Unlock()
 

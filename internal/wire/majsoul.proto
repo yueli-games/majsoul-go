@@ -89,7 +89,9 @@ message ResLogin {
   GameConnectInfo game_info = 4;
 }
 
-message GameConnectInfo {}
+message GameConnectInfo {
+  string game_uuid = 3;
+}
 
 message Account {
   uint32 account_id = 1;

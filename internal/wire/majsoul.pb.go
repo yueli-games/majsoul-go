@@ -898,6 +898,7 @@ func (x *ResLogin) GetGameInfo() *GameConnectInfo {
 
 type GameConnectInfo struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
+	GameUuid      string                 `protobuf:"bytes,3,opt,name=game_uuid,json=gameUuid,proto3" json:"game_uuid,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -930,6 +931,13 @@ func (x *GameConnectInfo) ProtoReflect() protoreflect.Message {
 // Deprecated: Use GameConnectInfo.ProtoReflect.Descriptor instead.
 func (*GameConnectInfo) Descriptor() ([]byte, []int) {
 	return file_majsoul_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *GameConnectInfo) GetGameUuid() string {
+	if x != nil {
+		return x.GameUuid
+	}
+	return ""
 }
 
 type Account struct {
@@ -4106,8 +4114,9 @@ const file_majsoul_proto_rawDesc = "" +
 	"\n" +
 	"account_id\x18\x02 \x01(\rR\taccountId\x12%\n" +
 	"\aaccount\x18\x03 \x01(\v2\v.lq.AccountR\aaccount\x120\n" +
-	"\tgame_info\x18\x04 \x01(\v2\x13.lq.GameConnectInfoR\bgameInfo\"\x11\n" +
-	"\x0fGameConnectInfo\"\xc6\x02\n" +
+	"\tgame_info\x18\x04 \x01(\v2\x13.lq.GameConnectInfoR\bgameInfo\".\n" +
+	"\x0fGameConnectInfo\x12\x1b\n" +
+	"\tgame_uuid\x18\x03 \x01(\tR\bgameUuid\"\xc6\x02\n" +
 	"\aAccount\x12\x1d\n" +
 	"\n" +
 	"account_id\x18\x01 \x01(\rR\taccountId\x12\x1a\n" +

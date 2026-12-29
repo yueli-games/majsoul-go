@@ -21,8 +21,10 @@ var (
 	ErrSignedOut    = errors.New("majsoul: session signed out or replaced")
 	ErrProtocol     = errors.New("majsoul: invalid protocol message")
 	ErrAccount      = errors.New("majsoul: unable to verify account identity")
-	ErrActionDenied = errors.New("majsoul: action not allowed for this handle")
-	ErrPage         = errors.New("majsoul: invalid record page")
+	// ErrWalletChanged means a conditional action was rejected locally before sending.
+	ErrWalletChanged = errors.New("majsoul: expected wallet unavailable or changed")
+	ErrActionDenied  = errors.New("majsoul: action not allowed for this handle")
+	ErrPage          = errors.New("majsoul: invalid record page")
 )
 
 // RPCError is a server rejection. The response body and error parameters are
