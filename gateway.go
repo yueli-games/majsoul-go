@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/hex"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -15,7 +14,6 @@ import (
 
 	"github.com/gorilla/websocket"
 	"github.com/yueli-games/majsoul-go/catalog"
-	"github.com/yueli-games/majsoul-go/internal/wire"
 )
 
 const origin = "https://game.maj-soul.com"
@@ -45,6 +43,7 @@ type connector struct {
 	http    *http.Client
 	ws      websocket.Dialer
 	bundles *bundleCache
+	observe func(NetworkEvent)
 }
 
 func official() connector {
@@ -69,27 +68,40 @@ func endpoint(raw, scheme string) (*url.URL, error) {
 	return u, nil
 }
 
-func (d connector) get(ctx context.Context, raw string, limit int64) ([]byte, error) {
+func (d connector) response(ctx context.Context, raw string, limit int64) (io.ReadCloser, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, raw, nil)
 	if err != nil {
 		return nil, ErrGateway
 	}
 	res, err := d.http.Do(req)
 	if err != nil {
-		if ctx.Err() != nil {
-			return nil, ctx.Err()
-		}
-		return nil, ErrGateway
+		return nil, transportFailure(ctx, err)
 	}
-	defer res.Body.Close()
 	if res.StatusCode != http.StatusOK {
+		res.Body.Close()
 		return nil, httpStatus(res.StatusCode)
 	}
-	b, err := io.ReadAll(io.LimitReader(res.Body, limit+1))
+	if res.ContentLength > limit {
+		res.Body.Close()
+		return nil, ErrGateway
+	}
+	return res.Body, nil
+}
+
+func (d connector) get(ctx context.Context, raw string, limit int64) ([]byte, error) {
+	body, err := d.response(ctx, raw, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer body.Close()
+	b, err := io.ReadAll(io.LimitReader(body, limit+1))
 	if ctx.Err() != nil {
 		return nil, ctx.Err()
 	}
-	if err != nil || int64(len(b)) > limit {
+	if err != nil {
+		return nil, transportFailure(ctx, err)
+	}
+	if int64(len(b)) > limit {
 		return nil, ErrGateway
 	}
 	return b, nil
@@ -119,6 +131,8 @@ type Gateway struct {
 	Package    string
 	Resource   string
 	BundleHash string
+	// Alternates holds at most two other verified player gateways in server order.
+	Alternates [2]string
 }
 
 // Validate checks public metadata locally. Probe and Login always check the
@@ -137,6 +151,13 @@ func (g Gateway) endpoint() (*url.URL, error) {
 			return nil, ErrVersion
 		}
 	}
+	for _, raw := range g.Alternates {
+		if raw != "" {
+			if _, err := endpoint(raw, "https"); err != nil {
+				return nil, err
+			}
+		}
+	}
 	return endpoint(g.URL, "https")
 }
 
@@ -151,11 +172,7 @@ func DiscoverGateway(ctx context.Context) (Gateway, error) {
 }
 
 func (d connector) discover(ctx context.Context) (Gateway, error) {
-	hash, err := d.dxtBundleHash(ctx)
-	if err != nil {
-		return Gateway{}, err
-	}
-	return d.discoverBuild(ctx, hash)
+	return d.resolve(ctx, nil, "")
 }
 
 // RefreshPackage rechecks a persisted gateway against the public client page.
@@ -176,14 +193,12 @@ func (d connector) refreshPackage(ctx context.Context, g Gateway) (Gateway, erro
 	if pkg == g.Package {
 		return g, nil
 	}
-	hash, err := d.dxtBundleHash(ctx)
-	if err != nil {
-		return Gateway{}, err
-	}
-	return d.configuration(ctx, hash, pkg)
+	return d.resolve(ctx, &g, "")
 }
 
-func (d connector) product(ctx context.Context) (string, error) {
+func (d connector) product(ctx context.Context) (pkg string, err error) {
+	start := time.Now()
+	defer func() { err = d.finishVersion(StagePackage, 1, start, pkg, err) }()
 	page, err := d.get(ctx, origin+"/1/index.html", 2<<20)
 	if err != nil {
 		return "", fmt.Errorf("client version: %w", err)
@@ -193,157 +208,6 @@ func (d connector) product(ctx context.Context) (string, error) {
 		return "", ErrVersion
 	}
 	return string(versions[0][1]), nil
-}
-
-func (d connector) discoverBuild(ctx context.Context, hash string) (Gateway, error) {
-	pkg, err := d.product(ctx)
-	if err != nil {
-		return Gateway{}, err
-	}
-	return d.configuration(ctx, hash, pkg)
-}
-
-func (d connector) configuration(ctx context.Context, hash, pkg string) (Gateway, error) {
-	const base = origin + "/1/"
-	var version struct{ Version string }
-	if err := d.getJSON(ctx, base+"version.json", 16<<10, &version); err != nil {
-		return Gateway{}, fmt.Errorf("web version: %w", err)
-	}
-	if !webVersion.MatchString(version.Version) {
-		return Gateway{}, ErrVersion
-	}
-	var manifest struct {
-		Res struct {
-			Config struct{ Prefix string } `json:"config.json"`
-		}
-	}
-	if err := d.getJSON(ctx, base+"resversion"+version.Version+".json", 16<<20, &manifest); err != nil {
-		return Gateway{}, fmt.Errorf("manifest: %w", err)
-	}
-	prefix, ok := strings.CutPrefix(manifest.Res.Config.Prefix, "v")
-	if !ok || !webVersion.MatchString(prefix) {
-		return Gateway{}, ErrVersion
-	}
-
-	var config struct {
-		IP []struct {
-			Name     string
-			Gateways []struct{ URL string }
-		}
-	}
-	if err := d.getJSON(ctx, base+"v"+prefix+"/config.json", 1<<20, &config); err != nil {
-		return Gateway{}, fmt.Errorf("configuration: %w", err)
-	}
-	for _, group := range config.IP {
-		if group.Name != "player" || len(group.Gateways) == 0 {
-			continue
-		}
-		cfg := Gateway{Web: version.Version, URL: group.Gateways[0].URL, Package: pkg}
-		if err := cfg.Validate(); err != nil {
-			return Gateway{}, err
-		}
-		build, err := d.release(ctx, hash)
-		if err != nil {
-			return Gateway{}, err
-		}
-		cfg.BundleHash, cfg.Resource = hash, build.version
-		return cfg, nil
-	}
-	return Gateway{}, ErrGateway
-}
-
-func (d connector) route(ctx context.Context, cfg Gateway) (route, error) {
-	g, err := cfg.endpoint()
-	if err != nil {
-		return route{}, err
-	}
-	g.Path, g.RawPath = "/api/clientgate/routes", ""
-	g.RawQuery = url.Values{"platform": {"Web"}, "lang": {"chst"}, "version": {cfg.Web}}.Encode()
-	var resp struct {
-		Data struct {
-			Maintenance []json.RawMessage
-			Routes      []route
-		}
-	}
-	if err := d.getJSON(ctx, g.String(), 1<<20, &resp); err != nil {
-		var status httpStatus
-		if errors.As(err, &status) && (status == http.StatusNotFound || status == http.StatusGone) {
-			return route{}, fmt.Errorf("%w (HTTP %d)", ErrRouteRetired, status)
-		}
-		return route{}, fmt.Errorf("routes: %w", err)
-	}
-	if len(resp.Data.Maintenance) > 0 {
-		return route{}, ErrMaintenance
-	}
-	for _, r := range resp.Data.Routes {
-		if r.SSL && r.ID != "" && (r.State == "normal" || r.State == "idle") {
-			return r, nil
-		}
-	}
-	return route{}, ErrGateway
-}
-
-func (d connector) open(ctx context.Context, cached *Gateway) (*session, Version, error) {
-	var cfg Gateway
-	if cached == nil {
-		var err error
-		cfg, err = d.discover(ctx)
-		if err != nil {
-			return nil, Version{}, err
-		}
-	} else {
-		cfg = *cached
-		if err := cfg.Validate(); err != nil {
-			return nil, Version{}, err
-		}
-		hash, err := d.dxtBundleHash(ctx)
-		if err != nil {
-			return nil, Version{}, err
-		}
-		if hash != cfg.BundleHash {
-			cfg, err = d.discoverBuild(ctx, hash)
-			if err != nil {
-				return nil, Version{}, err
-			}
-		}
-	}
-	if cfg.BundleHash == reviewedDXT && cfg.Resource != catalog.ResourceVersion {
-		return nil, Version{}, ErrVersion
-	}
-	r, err := d.route(ctx, cfg)
-	if err != nil {
-		return nil, Version{}, err
-	}
-	v := Version{Web: cfg.Web, Package: cfg.Package, Resource: cfg.Resource}
-	g, err := endpoint("wss://"+r.Domain, "wss")
-	if err != nil || g.Host != r.Domain || g.Path != "" {
-		return nil, Version{}, ErrGateway
-	}
-	g.Path = "/gateway"
-	ws, res, err := d.ws.DialContext(ctx, g.String(), http.Header{"Origin": {origin}})
-	if err != nil {
-		if res != nil {
-			res.Body.Close()
-		}
-		if ctx.Err() != nil {
-			return nil, Version{}, ctx.Err()
-		}
-		return nil, Version{}, fmt.Errorf("websocket: %w", ErrGateway)
-	}
-	s := start(ws)
-	s.gateway = cfg
-	s.source = d
-	req := &wire.ReqRequestConnection{Type: 1, RouteId: r.ID, Timestamp: uint64(time.Now().UnixMilli()), Platform: "Web"}
-	var out wire.ResRequestConnection
-	if err := s.call(ctx, catalog.RequestConnection, req, &out, catalog.AccessSession); err != nil {
-		s.stop(ErrClosed)
-		return nil, Version{}, err
-	}
-	if out.Result != 1 {
-		s.stop(ErrClosed)
-		return nil, Version{}, fmt.Errorf("handshake: %w", ErrGateway)
-	}
-	return s, v, nil
 }
 
 // Probe performs Route.requestConnection and closes the socket. It never
@@ -374,7 +238,9 @@ func DXTBundleHash(ctx context.Context) (string, error) {
 	return official().dxtBundleHash(ctx)
 }
 
-func (d connector) dxtBundleHash(ctx context.Context) (string, error) {
+func (d connector) dxtBundleHash(ctx context.Context) (hash string, err error) {
+	start := time.Now()
+	defer func() { err = d.finish(StageFingerprint, 1, start, err) }()
 	raw, err := d.get(ctx, origin+"/assetbundles/DXT/bundle_hash.txt", 128)
 	if err != nil {
 		return "", err

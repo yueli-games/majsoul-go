@@ -178,12 +178,20 @@ func simulate(t *testing.T, scenario string, script func(*request) bool) *fakeGa
 		case "/1/resversion1.2.3.w.json":
 			fmt.Fprint(w, `{"res":{"config.json":{"prefix":"v1.2.2.w"}}}`)
 		case "/1/v1.2.2.w/config.json":
+			if scenario == "routers" {
+				fmt.Fprint(w, `{"ip":[{"name":"player","gateways":[{"url":"https://game.maj-soul.com"},{"url":"https://invalid.example.test"},{"url":"https://router.maj-soul.com"}]}]}`)
+				return
+			}
 			if scenario == "untrusted" {
 				fmt.Fprint(w, `{"ip":[{"name":"player","gateways":[{"url":"https://maj-soul.com.example.test"}]}]}`)
 				return
 			}
 			fmt.Fprint(w, `{"ip":[{"name":"player","gateways":[{"url":"https://router.maj-soul.com"}]}]}`)
 		case "/api/clientgate/routes":
+			if scenario == "routers" && r.Host == "game.maj-soul.com" {
+				w.WriteHeader(503)
+				return
+			}
 			if r.Host != "router.maj-soul.com" || r.URL.Query().Get("version") != "1.2.3.w" || r.URL.Query().Get("lang") != "chst" || r.URL.Query().Get("platform") != "Web" {
 				t.Error("bad routing request")
 				w.WriteHeader(400)
@@ -204,6 +212,22 @@ func simulate(t *testing.T, scenario string, script func(*request) bool) *fakeGa
 				fmt.Fprint(w, `{"data":{"maintenance":[{}]}}`)
 				return
 			}
+			if scenario == "attempt-limit" {
+				fmt.Fprint(w, `{"data":{"routes":[
+					{"ssl":true,"state":"normal","id":"one","domain":"a.maj-soul.com"},
+					{"ssl":true,"state":"normal","id":"two","domain":"b.maj-soul.com"},
+					{"ssl":true,"state":"idle","id":"three","domain":"c.maj-soul.com"},
+					{"ssl":true,"state":"idle","id":"four","domain":"d.maj-soul.com"}]}}`)
+				return
+			}
+			if strings.HasPrefix(scenario, "multi-") {
+				fmt.Fprint(w, `{"data":{"routes":[
+					{"ssl":true,"state":"normal","id":"bad","domain":"user@game.maj-soul.com"},
+					{"ssl":true,"state":"idle","id":"failed","domain":"game.maj-soul.com"},
+					{"ssl":true,"state":"idle","id":"duplicate","domain":"game.maj-soul.com:443"},
+					{"ssl":true,"state":"normal","id":"test-route","domain":"test.maj-soul.com"}]}}`)
+				return
+			}
 			domain := "test.maj-soul.com"
 			if scenario == "port" {
 				domain += ":1234"
@@ -216,6 +240,37 @@ func simulate(t *testing.T, scenario string, script func(*request) bool) *fakeGa
 			}
 			fmt.Fprintf(w, `{"data":{"routes":[{"ssl":true,"state":"normal","id":"test-route","domain":%q}]}}`, domain)
 		case "/gateway":
+			if r.Host == "game.maj-soul.com" {
+				switch scenario {
+				case "multi-429":
+					w.WriteHeader(429)
+				case "multi-403":
+					w.WriteHeader(403)
+				case "multi-stall":
+					<-r.Context().Done()
+				case "multi-rejected", "multi-dropped":
+					up := websocket.Upgrader{CheckOrigin: func(*http.Request) bool { return true }}
+					ws, err := up.Upgrade(w, r, nil)
+					if err != nil {
+						t.Error(err)
+						return
+					}
+					g.serveSocket(ws, func(req *request) bool {
+						if req.method != catalog.RequestConnection {
+							t.Error("submitted login to failed route")
+						}
+						if scenario == "multi-rejected" {
+							req.reply(&wire.ResRequestConnection{Result: 2})
+						} else {
+							ws.Close()
+						}
+						return true
+					})
+				default:
+					w.WriteHeader(503)
+				}
+				return
+			}
 			up := websocket.Upgrader{CheckOrigin: func(r *http.Request) bool { return r.Header.Get("Origin") == origin && r.Host == "test.maj-soul.com" }}
 			ws, err := up.Upgrade(w, r, nil)
 			if err != nil {

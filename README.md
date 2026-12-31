@@ -145,6 +145,36 @@ defer client.Close()
 - `DXTBundleHash(ctx)` 返回整套资源指纹。`DXTShopHash(ctx)` 单独计算杂货屋商品表的 SHA-256。应用应在购买前与已核对的商品表比对，并查询账户实际库存。`SameGameDay(a, b)` 可判断缓存是否跨游戏日。
 - 在预留预算等本地操作前调用 `client.CheckWriteVersion(ctx)` 复查当前连接。资源已切换时该连接关闭。对新资源，`Actions` 会先核对相关协议声明，有变化时返回 `ErrWriteVersion`。这些检查不会代替具体操作的授权。
 
+### 独立网络配置与免登录检测
+
+`majsoul.NewNetwork(majsoul.NetworkOptions{})` 使用独立连接池，默认直连。传入 `Proxy: http.ProxyFromEnvironment` 时使用环境变量，也可以传入 `http.ProxyURL(u)` 指定 HTTP 或 SOCKS5 代理。包级入口沿用原本的环境代理行为。应用负责读取操作系统的代理设置。
+
+```go
+network := majsoul.NewNetwork(majsoul.NetworkOptions{
+    Proxy: http.ProxyFromEnvironment,
+    Observe: func(e majsoul.NetworkEvent) {
+        log.Printf("%s #%d %s %s %d", e.Stage, e.Attempt, e.Duration, e.Problem, e.HTTPStatus)
+    },
+})
+defer network.CloseIdleConnections()
+ctx, cancel := context.WithTimeout(context.Background(), 35*time.Second)
+defer cancel()
+gateway, err := network.Probe(ctx, nil)
+if err != nil {
+    var failure *majsoul.NetworkError
+    if errors.As(err, &failure) {
+        log.Print(failure.Stage, failure.Problem, failure.HTTPStatus)
+    }
+    return
+}
+log.Print(gateway.Package, gateway.Web, gateway.Resource)
+```
+
+- `network.RefreshGateway(ctx, cached)` 并行核对客户端包、网页版本与资源指纹。网页版本或资源指纹未变时分别复用对应的配置。传入 `nil` 重新读取公开路由。
+- `network.Probe(ctx, &gateway)` 复核资源并握手，成功后立即断开。登录用 `network.Login(ctx, cred, opts)`，后续 `client.CheckWriteVersion(ctx)` 和 `client.DXTShopHash(ctx)` 沿用该连接的网络配置。
+- 每份配置最多使用三个经过域名校验的官方入口，最多尝试三个不同的 WebSocket 主机。只在登录前处理连接中断、超时、无可用线路、已失效入口及 HTTP 502、503、504。维护、限流、证书校验失败或握手被拒不会触发切换。已经建立的会话绝不自动重连。
+- `Observe` 只接收公开连接阶段的状态、公开版本和耗时，不含完整网址、原始错误或响应。并行检查会同时调用它，写入共享状态时请同步。错误仍支持 `errors.Is`，也可以用 `errors.As` 提取具体阶段。
+
 ### 写入授权
 
 登录本身不会开放写入权限。`client.Actions` 必须列明允许的写入方法，它只在内存里创建一组授权，不发送请求。下例展示怎样取到一个只允许每日签到的操作对象。
