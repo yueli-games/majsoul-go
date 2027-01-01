@@ -2,6 +2,7 @@ package majsoul
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"github.com/yueli-games/majsoul-go/catalog"
@@ -40,14 +41,46 @@ func (c *Client) Friends(ctx context.Context) (Friends, error) {
 
 // PendingMail describes the timing and size of an uncollected attachment.
 type PendingMail struct {
+	// ID is the argument to TakeAttachmentFromMail. Do not log it.
+	ID                   uint32 `json:"-"`
 	Slots                int
 	CreatedAt, ExpiresAt time.Time
 }
 
-// Mailbox contains counts and pending attachments only.
+// ClaimableAt reports whether the attachment is available at server time now.
+// A zero expiry means that the server supplied no deadline.
+func (m PendingMail) ClaimableAt(now time.Time) bool {
+	return m.ID != 0 && m.Slots > 0 && !now.IsZero() && !m.CreatedAt.After(now) &&
+		(m.ExpiresAt.IsZero() || now.Before(m.ExpiresAt))
+}
+
+// Mailbox contains no subjects, message bodies or reward contents.
 type Mailbox struct {
-	Total   int
-	Pending []PendingMail
+	Total    int
+	Pending  []PendingMail
+	TakenIDs []uint32 `json:"-"`
+}
+
+// PendingByExpiry returns a copy ordered by the earliest deadline first.
+// Letters with no deadline come last. Check ClaimableAt before sending.
+func (b Mailbox) PendingByExpiry() []PendingMail {
+	queue := slices.Clone(b.Pending)
+	slices.SortStableFunc(queue, func(a, b PendingMail) int {
+		if a.ExpiresAt.IsZero() != b.ExpiresAt.IsZero() {
+			if a.ExpiresAt.IsZero() {
+				return 1
+			}
+			return -1
+		}
+		return a.ExpiresAt.Compare(b.ExpiresAt)
+	})
+	return queue
+}
+
+// AttachmentTaken requires an explicit server flag. A missing letter or
+// an empty attachment list is insufficient to confirm a claim.
+func (b Mailbox) AttachmentTaken(id uint32) bool {
+	return id != 0 && slices.Contains(b.TakenIDs, id)
 }
 
 // Mailbox summarizes Lobby.fetchMailInfo, discarding titles, bodies and contents.
@@ -57,12 +90,16 @@ func (c *Client) Mailbox(ctx context.Context) (Mailbox, error) {
 		return Mailbox{}, err
 	}
 	ret := Mailbox{Total: len(out.Mails)}
+	seen := make(map[uint32]bool, len(out.Mails))
 	for _, row := range out.Mails {
-		if row.MailId == 0 {
+		if row == nil || row.MailId == 0 || seen[row.MailId] {
 			return Mailbox{}, ErrProtocol
 		}
-		if !row.TakeAttachment && len(row.Attachments) > 0 {
-			ret.Pending = append(ret.Pending, PendingMail{Slots: len(row.Attachments), CreatedAt: timestamp(row.CreateTime), ExpiresAt: timestamp(row.ExpireTime)})
+		seen[row.MailId] = true
+		if row.TakeAttachment {
+			ret.TakenIDs = append(ret.TakenIDs, row.MailId)
+		} else if len(row.Attachments) > 0 {
+			ret.Pending = append(ret.Pending, PendingMail{ID: row.MailId, Slots: len(row.Attachments), CreatedAt: timestamp(row.CreateTime), ExpiresAt: timestamp(row.ExpireTime)})
 		}
 	}
 	return ret, nil

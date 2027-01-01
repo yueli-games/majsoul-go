@@ -12,6 +12,7 @@ import (
 
 	"github.com/yueli-games/majsoul-go/catalog"
 	"github.com/yueli-games/majsoul-go/internal/wire"
+	"github.com/yueli-games/majsoul-go/lq"
 	"google.golang.org/protobuf/encoding/protowire"
 	"google.golang.org/protobuf/proto"
 )
@@ -306,7 +307,7 @@ func TestAllBindingsAndPublicCatalog(t *testing.T) {
 		t.Fatalf("friends: %v", err)
 	}
 	box, err := c.Mailbox(ctx)
-	if err != nil || box.Total != 2 || len(box.Pending) != 1 || box.Pending[0].Slots != 1 || box.Pending[0].ExpiresAt.Unix() != 24 {
+	if err != nil || box.Total != 2 || len(box.Pending) != 1 || !box.AttachmentTaken(2) || box.AttachmentTaken(1) || box.Pending[0].ID != 1 || box.Pending[0].Slots != 1 || box.Pending[0].ExpiresAt.Unix() != 24 {
 		t.Fatalf("mail: %v", err)
 	}
 	data, err := json.Marshal([]any{box, friends, fav})
@@ -446,5 +447,74 @@ func TestAllBindingsAndPublicCatalog(t *testing.T) {
 	all[0].Name = "edited"
 	if catalog.List()[0].Name == "edited" {
 		t.Fatal("mutable catalog data")
+	}
+}
+
+func TestMailboxClaimAndCheck(t *testing.T) {
+	const id = 314159
+	taken := false
+	g := simulate(t, "", func(r *request) bool {
+		switch r.method {
+		case catalog.FetchMailInfo:
+			row := &wire.Mail{MailId: id, TakeAttachment: taken, CreateTime: 20, ExpireTime: 40}
+			if !taken {
+				row.Attachments = []*wire.RewardSlot{{}}
+			}
+			r.reply(&wire.ResMailInfo{Mails: []*wire.Mail{row, {MailId: 2}}})
+		case catalog.TakeAttachmentFromMail:
+			var req lq.ReqTakeAttachment
+			if proto.Unmarshal(r.body, &req) != nil || req.MailId != id || taken {
+				r.t.Error("unexpected mail claim")
+			}
+			taken = true
+			r.reply(&lq.ResCommon{})
+		default:
+			return false
+		}
+		return true
+	})
+	c := g.login(t)
+	ctx := t.Context()
+	box, err := c.Mailbox(ctx)
+	if err != nil || len(box.Pending) != 1 || box.AttachmentTaken(id) {
+		t.Fatal("pending", err)
+	}
+	m := box.Pending[0]
+	if m.ClaimableAt(time.Time{}) || m.ClaimableAt(timestamp(19)) || !m.ClaimableAt(timestamp(20)) || m.ClaimableAt(timestamp(40)) {
+		t.Fatal("invalid claim window")
+	}
+	m.ExpiresAt = time.Time{}
+	if !m.ClaimableAt(timestamp(41)) {
+		t.Fatal("no deadline")
+	}
+	actions, err := c.Actions(catalog.TakeAttachmentFromMail)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = actions.Mailbox.TakeAttachmentFromMail(ctx, &lq.ReqTakeAttachment{MailId: m.ID}); err != nil {
+		t.Fatal(err)
+	}
+	after, err := c.Mailbox(ctx)
+	if err != nil || len(after.Pending) != 0 || !after.AttachmentTaken(id) || after.AttachmentTaken(2) {
+		t.Fatal("confirmation", err)
+	}
+	body, err := json.Marshal([]Mailbox{box, after})
+	if err != nil || strings.Contains(string(body), "314159") {
+		t.Fatal("mail ID in JSON")
+	}
+}
+
+func TestMailboxRejectsAmbiguousIdentity(t *testing.T) {
+	for _, id := range []uint32{0, 1} {
+		g := simulate(t, "", func(r *request) bool {
+			if r.method != catalog.FetchMailInfo {
+				return false
+			}
+			r.reply(&wire.ResMailInfo{Mails: []*wire.Mail{{MailId: 1, TakeAttachment: true}, {MailId: id, Attachments: []*wire.RewardSlot{{}}}}})
+			return true
+		})
+		if _, err := g.login(t).Mailbox(t.Context()); !errors.Is(err, ErrProtocol) {
+			t.Fatal("ambiguous mail", err)
+		}
 	}
 }
